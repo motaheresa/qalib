@@ -1,0 +1,21 @@
+{
+  "name": "@qalib/config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared TypeScript, ESLint and Prettier configuration for Qalib packages.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint": "./eslint.js",
+    "./prettier": "./prettier.js"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.76.0"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "typescript": "6.0.3"
+  }
+}

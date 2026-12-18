@@ -1,0 +1,25 @@
+{
+  "name": "@qalib/template",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Template model and rendering logic for Qalib (work in progress).",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "echo no tests yet"
+  },
+  "devDependencies": {
+    "@qalib/config": "workspace:*",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3"
+  }
+}
