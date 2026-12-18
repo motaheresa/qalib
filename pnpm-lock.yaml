@@ -195,6 +195,30 @@ importers:
         specifier: 2.11.17
         version: 2.11.17
 
+  apps/server:
+    devDependencies:
+      '@qalib/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  apps/web:
+    devDependencies:
+      '@qalib/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/config:
     dependencies:
       '@eslint/js':
