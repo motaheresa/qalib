@@ -211,6 +211,30 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  packages/contracts:
+    devDependencies:
+      '@qalib/config':
+        specifier: workspace:*
+        version: link:../config
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  packages/template:
+    devDependencies:
+      '@qalib/config':
+        specifier: workspace:*
+        version: link:../config
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
 packages:
 
   '@cacheable/memory@2.2.0':
