@@ -1,0 +1,19 @@
+{
+  "name": "@qalib/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Qalib visual editor web app (Next.js, not set up yet).",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "echo no tests yet"
+  },
+  "devDependencies": {
+    "@qalib/config": "workspace:*",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3"
+  }
+}

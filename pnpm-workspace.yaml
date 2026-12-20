@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Write exact versions ("1.2.3", not "^1.2.3") when adding dependencies.
+saveExact: true
+# Fail the install when the running Node does not match "engines".
+engineStrict: true
