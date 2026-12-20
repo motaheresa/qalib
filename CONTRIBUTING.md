@@ -1,0 +1,65 @@
+# Contributing to Qalib
+
+Thanks for helping. This guide covers how work moves from a task to `main`, and how to set up the repo locally. By contributing, you agree that your work is released under the project's [AGPL-3.0 license](LICENSE).
+
+## Workflow
+
+Every change follows the same path:
+
+1. **Jira task.** Each change has a Jira task with a key like `QAL-12`. Below, `QAL-<n>` stands for that key.
+2. **Branch.** Create a branch from an up-to-date `main`, named `QAL-<n>-short-name`:
+
+   ```sh
+   git switch main
+   git pull --ff-only
+   git switch -c QAL-12-pdf-export
+   ```
+
+3. **Commits.** Keep commits small and focused. Every commit message starts with the key:
+
+   ```text
+   QAL-12: Add PDF export endpoint
+   ```
+
+4. **Pull request.** Open a PR to `main` and fill in every section of the PR template. Start the PR title with the key too: `QAL-12: PDF export`.
+5. **Review.** Address the review comments in new commits on the same branch.
+6. **Squash merge.** The PR is merged with squash. The PR title and description become the single commit on `main`, so keep them accurate. The branch is deleted after the merge.
+
+The Jira key in the branch name, the commits and the PR title links the work to its Jira task.
+
+## `main` is protected
+
+- No direct pushes. Every change goes through a pull request.
+- No force pushes, and the branch can't be deleted.
+
+## Local setup
+
+1. **Node.** Use the version in [`.nvmrc`](.nvmrc):
+
+   ```sh
+   nvm install
+   nvm use
+   ```
+
+   nvm-windows doesn't read `.nvmrc`, so pass the version yourself: `nvm install <version>`, then `nvm use <version>`.
+
+2. **pnpm.** Install pnpm. The repo pins its version in the `packageManager` field of `package.json`, and pnpm switches to that version on its own.
+3. **Install and check.** From the repo root:
+
+   ```sh
+   pnpm install
+   pnpm build
+   pnpm lint
+   pnpm typecheck
+   pnpm format:check
+   ```
+
+   All of them must pass before you open a PR. `pnpm format` fixes formatting.
+
+## Outside contributors
+
+The Jira board is private. If you're not on the team:
+
+1. Open a GitHub issue that describes the bug or the change you want to make.
+2. A maintainer creates the Jira task and replies with its key.
+3. Follow the workflow above with that key.
