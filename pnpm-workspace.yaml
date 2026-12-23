@@ -6,3 +6,9 @@ packages:
 saveExact: true
 # Fail the install when the running Node does not match "engines".
 engineStrict: true
+
+# Install scripts of dependencies: allow only what we need.
+allowBuilds:
+  # Its postinstall only checks the native binary and falls back to @swc/wasm.
+  # The native binary comes from a platform optionalDependency, so we skip it.
+  "@swc/core": false
