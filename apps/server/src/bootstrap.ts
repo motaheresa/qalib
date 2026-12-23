@@ -7,6 +7,7 @@ import {
 import { NestFactory } from "@nestjs/core";
 
 import { AppModule } from "./app.module.js";
+import { requestIdMiddleware } from "./common/request-context/request-id.middleware.js";
 import type { AppConfig } from "./config/config.schema.js";
 import { WorkerModule } from "./worker.module.js";
 
@@ -18,10 +19,13 @@ export interface ServerHandles {
 }
 
 /**
- * HTTP setup shared by the real server and the tests:
- * every route lives under /api, and versioned routes under /api/v<n>.
+ * HTTP setup shared by the real server and the tests. Call it before
+ * app.init()/listen(): middleware added with app.use() here runs before the
+ * modules' own middleware (such as the logger's), which Nest adds at init.
+ * Every route lives under /api, and versioned routes under /api/v<n>.
  */
 export function configureWebApp(app: INestApplication): void {
+  app.use(requestIdMiddleware);
   app.setGlobalPrefix("api");
   app.enableVersioning({ type: VersioningType.URI });
 }
