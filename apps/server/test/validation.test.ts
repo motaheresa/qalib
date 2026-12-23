@@ -1,7 +1,7 @@
+import type { ProblemDetails } from "@qalib/contracts";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import type { ProblemDetails } from "../src/common/errors/problem-details.js";
 import { createTestApp, type TestApp } from "./support/create-test-app.js";
 
 describe("ZodValidationPipe", () => {

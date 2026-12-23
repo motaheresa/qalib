@@ -1,7 +1,8 @@
 import type { PipeTransform } from "@nestjs/common";
+import type { FieldError } from "@qalib/contracts";
 import type { z } from "zod";
 
-import { type FieldError, ValidationError } from "../errors/app-error.js";
+import { ValidationError } from "../errors/app-error.js";
 
 /** Zod's issue code (e.g. "invalid_type") as our UPPER_SNAKE_CASE (INVALID_TYPE). */
 function toErrorCode(zodCode: string): string {

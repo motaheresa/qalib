@@ -1,7 +1,7 @@
+import type { ProblemDetails } from "@qalib/contracts";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { ProblemDetails } from "../src/common/errors/problem-details.js";
 import { createTestApp, type TestApp } from "./support/create-test-app.js";
 import { SECRET_IN_ERROR } from "./support/test-routes.module.js";
 

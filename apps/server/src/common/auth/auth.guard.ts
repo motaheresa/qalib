@@ -4,6 +4,7 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import { ERROR_CODES } from "@qalib/contracts";
 
 import { AppError } from "../errors/app-error.js";
 import { IS_PUBLIC_KEY } from "./public.decorator.js";
@@ -25,11 +26,9 @@ export class AuthGuard implements CanActivate {
     if (isPublic === true) {
       return true;
     }
-    throw new AppError({
-      status: 401,
-      code: "UNAUTHENTICATED",
-      title: "Unauthorized",
-      detail: "Authentication is required to access this resource.",
-    });
+    throw new AppError(
+      ERROR_CODES.UNAUTHENTICATED,
+      "Authentication is required to access this resource.",
+    );
   }
 }

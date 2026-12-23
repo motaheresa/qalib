@@ -5,16 +5,13 @@ import {
   HttpException,
   Logger,
 } from "@nestjs/common";
+import { ERROR_CODES, type ProblemDetails } from "@qalib/contracts";
 import type { Request, Response } from "express";
 
 import { getRequestId } from "../request-context/request-context.js";
 import { REQUEST_ID_HEADER } from "../request-context/request-id.middleware.js";
 import { AppError, ValidationError } from "./app-error.js";
-import {
-  INTERNAL_ERROR,
-  type ProblemDetails,
-  statusInfo,
-} from "./problem-details.js";
+import { INTERNAL_ERROR_DETAIL, statusInfo } from "./problem-details.js";
 
 type Problem = Omit<ProblemDetails, "type" | "instance" | "request_id">;
 
@@ -59,12 +56,8 @@ function toProblem(exception: unknown): Problem {
     return problem;
   }
   // Anything else is a bug: never leak its message or stack to the client.
-  return {
-    title: INTERNAL_ERROR.title,
-    status: INTERNAL_ERROR.status,
-    code: INTERNAL_ERROR.code,
-    detail: INTERNAL_ERROR.detail,
-  };
+  const { code, status, title } = ERROR_CODES.INTERNAL_ERROR;
+  return { code, status, title, detail: INTERNAL_ERROR_DETAIL };
 }
 
 /**
