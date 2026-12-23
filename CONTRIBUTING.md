@@ -44,7 +44,15 @@ The Jira key in the branch name, the commits and the PR title links the work to 
    nvm-windows doesn't read `.nvmrc`, so pass the version yourself: `nvm install <version>`, then `nvm use <version>`.
 
 2. **pnpm.** Install pnpm. The repo pins its version in the `packageManager` field of `package.json`, and pnpm switches to that version on its own.
-3. **Install and check.** From the repo root:
+3. **Environment.** Copy the server's example env file to `.env` (`.env` is never committed):
+
+   ```sh
+   cp apps/server/.env.example apps/server/.env
+   ```
+
+   This works in bash and PowerShell. In cmd, use `copy apps\server\.env.example apps\server\.env`. The example sets `NODE_ENV=development`. Without a `.env`, the server runs with its defaults, which include `NODE_ENV=production`.
+
+4. **Install and check.** From the repo root:
 
    ```sh
    pnpm install
