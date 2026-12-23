@@ -9,5 +9,10 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     setupFiles: ["reflect-metadata"],
+    // Integration tests boot real Nest apps, many files in parallel. On a cold
+    // run under load (CI, or turbo running build/lint/typecheck alongside) one
+    // boot took ~4.3s, too close to Vitest's 5s default. A real hang still fails.
+    testTimeout: 15_000,
+    hookTimeout: 30_000,
   },
 });

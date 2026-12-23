@@ -26,7 +26,10 @@ Rules for anyone (human or coding agent) working on this repo.
 
 ```text
 apps/
-  server/src/modules/*        NestJS modules
+  server/src/
+    modules/*                 NestJS feature modules
+    common/*                  cross-cutting infrastructure (request context,
+                              logging, errors, validation, auth guard)
   web/src/
     app/                      Next.js App Router
     features/
@@ -39,6 +42,8 @@ packages/
   contracts/
   config/
 ```
+
+Dependency direction: modules may import from common; common never imports from src/modules/\*.
 
 ## Architecture rules
 

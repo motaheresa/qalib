@@ -5,8 +5,10 @@ import {
   VersioningType,
 } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { Logger as PinoLogger } from "nestjs-pino";
 
 import { AppModule } from "./app.module.js";
+import { requestIdMiddleware } from "./common/request-context/request-id.middleware.js";
 import type { AppConfig } from "./config/config.schema.js";
 import { WorkerModule } from "./worker.module.js";
 
@@ -18,16 +20,25 @@ export interface ServerHandles {
 }
 
 /**
- * HTTP setup shared by the real server and the tests:
- * every route lives under /api, and versioned routes under /api/v<n>.
+ * HTTP setup shared by the real server and the tests. Call it before
+ * app.init()/listen(): middleware added with app.use() here runs before the
+ * modules' own middleware (such as the logger's), which Nest adds at init.
+ * Every route lives under /api, and versioned routes under /api/v<n>.
  */
 export function configureWebApp(app: INestApplication): void {
+  // Pino replaces Nest's default logger (logs buffered until now are flushed).
+  app.useLogger(app.get(PinoLogger));
+  app.use(requestIdMiddleware);
   app.setGlobalPrefix("api");
   app.enableVersioning({ type: VersioningType.URI });
 }
 
 export async function startWeb(config: AppConfig): Promise<INestApplication> {
-  const app = await NestFactory.create(AppModule.forRoot(config));
+  // Nest types its options as classes, but a plain object is its documented usage.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+  const app = await NestFactory.create(AppModule.forRoot(config), {
+    bufferLogs: true,
+  });
   configureWebApp(app);
   await app.listen(config.PORT, config.HOST);
   logger.log(
@@ -40,7 +51,14 @@ export async function startWeb(config: AppConfig): Promise<INestApplication> {
 export async function startWorker(
   config: AppConfig,
 ): Promise<INestApplicationContext> {
-  return NestFactory.createApplicationContext(WorkerModule.forRoot(config));
+  const worker = await NestFactory.createApplicationContext(
+    WorkerModule.forRoot(config),
+    // Nest types its options as classes, but a plain object is its documented usage.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+    { bufferLogs: true },
+  );
+  worker.useLogger(worker.get(PinoLogger));
+  return worker;
 }
 
 /** Starts web, worker or both, depending on ROLE. */
