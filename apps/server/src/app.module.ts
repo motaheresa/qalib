@@ -1,5 +1,7 @@
 import { type DynamicModule, Module } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
 
+import { ProblemDetailsFilter } from "./common/errors/problem-details.filter.js";
 import {
   LoggingModule,
   type LoggingOptions,
@@ -26,6 +28,7 @@ export class AppModule {
         LoggingModule.forRoot(config, options.logging),
         HealthModule,
       ],
+      providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
     };
   }
 }
