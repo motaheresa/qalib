@@ -1,5 +1,6 @@
 import { type DynamicModule, Module } from "@nestjs/common";
 
+import { LoggingModule } from "./common/logging/logging.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import type { AppConfig } from "./config/config.schema.js";
 import { WorkerService } from "./worker.service.js";
@@ -10,7 +11,7 @@ export class WorkerModule {
   static forRoot(config: AppConfig): DynamicModule {
     return {
       module: WorkerModule,
-      imports: [ConfigModule.forRoot(config)],
+      imports: [ConfigModule.forRoot(config), LoggingModule.forRoot(config)],
       providers: [WorkerService],
     };
   }
