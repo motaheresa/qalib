@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from "@nestjs/common";
-import { APP_FILTER } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 
+import { AuthGuard } from "./common/auth/auth.guard.js";
 import { ProblemDetailsFilter } from "./common/errors/problem-details.filter.js";
 import {
   LoggingModule,
@@ -28,7 +29,11 @@ export class AppModule {
         LoggingModule.forRoot(config, options.logging),
         HealthModule,
       ],
-      providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
+      providers: [
+        { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+        // Deny by default: routes need @Public() to skip authentication.
+        { provide: APP_GUARD, useClass: AuthGuard },
+      ],
     };
   }
 }
