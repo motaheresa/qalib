@@ -65,6 +65,40 @@ export async function closeServer(handles: ServerHandles): Promise<void> {
   await handles.worker?.close();
 }
 
+/** How long a graceful shutdown may take before the process is forced to exit. */
+export const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+/**
+ * Closes everything and exits: code 0 when closing finishes, code 1 when it
+ * fails or takes longer than timeoutMs.
+ * timeoutMs is a parameter only so tests don't wait 10 seconds.
+ */
+export async function shutdownGracefully(
+  handles: ServerHandles,
+  signal: NodeJS.Signals,
+  timeoutMs: number = SHUTDOWN_TIMEOUT_MS,
+): Promise<void> {
+  logger.log(`Received ${signal}, shutting down`);
+  const forceExitTimer = setTimeout(() => {
+    logger.error(
+      `Shutdown did not finish within ${String(timeoutMs)} ms, forcing exit`,
+    );
+    process.exit(1);
+  }, timeoutMs);
+  // The timer only guards a hanging close; it must never keep the process alive.
+  forceExitTimer.unref();
+
+  try {
+    await closeServer(handles);
+    clearTimeout(forceExitTimer);
+    process.exit(0);
+  } catch (error: unknown) {
+    clearTimeout(forceExitTimer);
+    logger.error("Error during shutdown", error);
+    process.exit(1);
+  }
+}
+
 /**
  * One coordinator for graceful shutdown. Nest's enableShutdownHooks() is not
  * used: with ROLE=all each context would kill the process as soon as it
@@ -77,14 +111,7 @@ export function registerShutdownHandlers(handles: ServerHandles): void {
       return;
     }
     shuttingDown = true;
-    logger.log(`Received ${signal}, shutting down`);
-    closeServer(handles).then(
-      () => process.exit(0),
-      (error: unknown) => {
-        logger.error("Error during shutdown", error);
-        process.exit(1);
-      },
-    );
+    void shutdownGracefully(handles, signal);
   };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
