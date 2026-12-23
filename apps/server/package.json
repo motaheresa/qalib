@@ -6,9 +6,9 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "dev": "nest start --watch --env-file .env",
+    "dev": "nest start --watch",
     "build": "nest build",
-    "start": "node --env-file-if-exists=.env dist/main.js",
+    "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"
