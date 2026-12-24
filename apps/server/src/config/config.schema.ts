@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** A Postgres connection URL. SSL comes from its `sslmode` parameter. */
+export const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+
+/** A whole number of milliseconds, from env (strings) or code. */
+const milliseconds = (fallback: number) =>
+  z.coerce.number().int().min(1).default(fallback);
+
 /**
  * Shape, allowed values and defaults of the server's environment.
  * This schema is the single source of truth; .env.example documents it.
@@ -13,6 +20,18 @@ export const configSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   // Localhost only by default; binding to all interfaces is an explicit choice.
   HOST: z.string().min(1).default("127.0.0.1"),
+  // Database: one pool per process. The formula for sizing it is in
+  // docs/database.md (every process's pool counts against max_connections).
+  DATABASE_URL: postgresUrl,
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(5),
+  // Waiting for a free connection (or for a new one to connect).
+  DATABASE_ACQUIRE_TIMEOUT_MS: milliseconds(5_000),
+  // An idle connection is closed after this long.
+  DATABASE_IDLE_TIMEOUT_MS: milliseconds(30_000),
+  // Postgres cancels any statement that runs longer.
+  DATABASE_STATEMENT_TIMEOUT_MS: milliseconds(15_000),
+  // Postgres ends a session left idle inside an open transaction.
+  DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS: milliseconds(30_000),
   // Error tracking (Sentry, self-hosted Sentry or GlitchTip). Off when unset.
   SENTRY_DSN: z.url().optional(),
 });

@@ -7,12 +7,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module.js";
 import { configureWebApp } from "../src/bootstrap.js";
 import { configSchema } from "../src/config/config.schema.js";
+import { requireTestDatabaseUrl } from "./support/test-database.js";
 
 describe("health endpoint", () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    const config = configSchema.parse({ NODE_ENV: "test", ROLE: "web" });
+    const config = configSchema.parse({
+      NODE_ENV: "test",
+      ROLE: "web",
+      DATABASE_URL: requireTestDatabaseUrl(),
+    });
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule.forRoot(config)],
     }).compile();

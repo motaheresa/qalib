@@ -6,6 +6,7 @@ import { getServiceVersion } from "../src/common/observability/service-info.js";
 import { initSentry } from "../src/common/observability/sentry.js";
 import { configSchema } from "../src/config/config.schema.js";
 import { createTestApp, type TestApp } from "./support/create-test-app.js";
+import { requireTestDatabaseUrl } from "./support/test-database.js";
 import { SECRET_IN_ERROR } from "./support/test-routes.module.js";
 
 type Transport = ReturnType<NonNullable<Sentry.NodeOptions["transport"]>>;
@@ -48,6 +49,7 @@ describe("Sentry (enabled, test transport)", () => {
     const config = configSchema.parse({
       NODE_ENV: "test",
       ROLE: "web",
+      DATABASE_URL: requireTestDatabaseUrl(),
       SENTRY_DSN: "https://public@sentry.example.invalid/1",
     });
     expect(initSentry(config, { transport: testTransport })).toBe(true);

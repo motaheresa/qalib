@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 
 import { AuthGuard } from "./common/auth/auth.guard.js";
+import { DatabaseModule } from "./common/database/database.module.js";
 import { ProblemDetailsFilter } from "./common/errors/problem-details.filter.js";
 import {
   LoggingModule,
@@ -26,6 +27,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         ConfigModule.forRoot(config),
+        DatabaseModule.forRoot(config),
         LoggingModule.forRoot(config, options.logging),
         HealthModule,
       ],
