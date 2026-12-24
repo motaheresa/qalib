@@ -1,4 +1,5 @@
 import { appShellMessages } from "@/features/app-shell";
+import { systemStatusMessages } from "@/features/system-status";
 
 import type { Locale } from "./routing";
 
@@ -10,9 +11,11 @@ import type { Locale } from "./routing";
 export const messages = {
   en: {
     AppShell: appShellMessages.en,
+    SystemStatus: systemStatusMessages.en,
   },
   ar: {
     AppShell: appShellMessages.ar,
+    SystemStatus: systemStatusMessages.ar,
   },
 } satisfies Record<Locale, unknown>;
 
