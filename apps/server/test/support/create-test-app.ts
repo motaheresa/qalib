@@ -38,13 +38,20 @@ export interface TestApp {
   logs: MemoryLogs;
 }
 
+export interface TestAppOptions {
+  /** Defaults to TEST_DATABASE_URL; pass an unreachable URL for "DB down". */
+  databaseUrl?: string;
+}
+
 /** The real AppModule (logger, filter, guard) plus the test-only routes. */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(
+  options: TestAppOptions = {},
+): Promise<TestApp> {
   const logs = new MemoryLogs();
   const config = configSchema.parse({
     NODE_ENV: "test",
     ROLE: "web",
-    DATABASE_URL: requireTestDatabaseUrl(),
+    DATABASE_URL: options.databaseUrl ?? requireTestDatabaseUrl(),
   });
   const moduleRef = await Test.createTestingModule({
     imports: [

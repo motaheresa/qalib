@@ -6,7 +6,10 @@ import { getServiceVersion } from "../src/common/observability/service-info.js";
 import { initSentry } from "../src/common/observability/sentry.js";
 import { configSchema } from "../src/config/config.schema.js";
 import { createTestApp, type TestApp } from "./support/create-test-app.js";
-import { requireTestDatabaseUrl } from "./support/test-database.js";
+import {
+  requireTestDatabaseUrl,
+  UNREACHABLE_DATABASE_URL,
+} from "./support/test-database.js";
 import { SECRET_IN_ERROR } from "./support/test-routes.module.js";
 
 type Transport = ReturnType<NonNullable<Sentry.NodeOptions["transport"]>>;
@@ -87,6 +90,23 @@ describe("Sentry (enabled, test transport)", () => {
     for (const value of ["cookie-value", "auth-value", "someone@example.com"]) {
       expect(sent).not.toContain(value);
     }
+  });
+
+  it("never reports a deliberate 503 (readiness while the database is down)", async () => {
+    envelopes.length = 0;
+    const downApp = await createTestApp({
+      databaseUrl: UNREACHABLE_DATABASE_URL,
+    });
+    try {
+      await request(downApp.app.getHttpServer())
+        .get("/api/health/ready")
+        .expect(503);
+      await Sentry.flush(2_000);
+    } finally {
+      await downApp.app.close();
+    }
+
+    expect(sentEvents()).toHaveLength(0);
   });
 
   it.each([
