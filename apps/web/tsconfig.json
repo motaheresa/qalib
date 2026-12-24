@@ -18,6 +18,7 @@
     "next-env.d.ts",
     "src",
     "test",
+    "e2e",
     "*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"

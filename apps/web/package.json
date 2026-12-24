@@ -11,10 +11,12 @@
     "start": "next start -p 3001",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . && depcruise --config node_modules/@qalib/config/dependency-cruiser.mjs --ts-config tsconfig.json --output-type err-long apps/web/src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "16.5.3",
+    "@playwright/test": "1.66.1",
     "@qalib/config": "workspace:*",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.12",
