@@ -11,6 +11,8 @@
     "dev:worker": "pnpm run build && concurrently -n build,worker -c auto \"nest build --watch\" \"cross-env ROLE=worker node --watch dist/main.js\"",
     "build": "node -e \"process.getBuiltinModule('node:fs').rmSync('dist', { recursive: true, force: true })\" && nest build",
     "start": "node dist/main.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node dist/migrate.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"

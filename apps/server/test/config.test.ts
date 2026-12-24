@@ -19,6 +19,7 @@ describe("parseConfig", () => {
         PORT: 3000,
         HOST: "127.0.0.1",
         DATABASE_URL,
+        RUN_MIGRATIONS: true,
         DATABASE_POOL_MAX: 5,
         DATABASE_ACQUIRE_TIMEOUT_MS: 5_000,
         DATABASE_IDLE_TIMEOUT_MS: 30_000,

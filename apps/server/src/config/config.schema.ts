@@ -23,6 +23,12 @@ export const configSchema = z.object({
   // Database: one pool per process. The formula for sizing it is in
   // docs/database.md (every process's pool counts against max_connections).
   DATABASE_URL: postgresUrl,
+  // Migrations run with this URL (a user allowed to change the schema) when
+  // set; otherwise with DATABASE_URL.
+  MIGRATIONS_DATABASE_URL: postgresUrl.optional(),
+  // Apply pending migrations at startup (self-hosted). Production sets false
+  // and runs them as a release step instead (`pnpm db:migrate`).
+  RUN_MIGRATIONS: z.stringbool().default(true),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).default(5),
   // Waiting for a free connection (or for a new one to connect).
   DATABASE_ACQUIRE_TIMEOUT_MS: milliseconds(5_000),

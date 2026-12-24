@@ -1,15 +1,23 @@
+import type { z } from "zod";
+
 import { type AppConfig, configSchema } from "./config.schema.js";
 
 export type Env = Record<string, string | undefined>;
 
-export type ParseConfigResult =
-  { success: true; config: AppConfig } | { success: false; issues: string[] };
+export type ParseConfigResult<Config = AppConfig> =
+  { success: true; config: Config } | { success: false; issues: string[] };
 
-/** Validates the environment and returns every issue, not only the first. */
-export function parseConfig(env: Env): ParseConfigResult {
-  const result = configSchema.safeParse(env);
+/**
+ * Validates the environment and returns every issue, not only the first.
+ * The schema defaults to the server's; the migrations script passes its own.
+ */
+export function parseConfig<Schema extends z.ZodType = typeof configSchema>(
+  env: Env,
+  schema?: Schema,
+): ParseConfigResult<z.output<Schema>> {
+  const result = (schema ?? configSchema).safeParse(env);
   if (result.success) {
-    return { success: true, config: result.data };
+    return { success: true, config: result.data as z.output<Schema> };
   }
   return {
     success: false,
@@ -20,8 +28,10 @@ export function parseConfig(env: Env): ParseConfigResult {
 }
 
 /** Returns the config, or prints every issue and exits with code 1. */
-export function loadConfigOrExit(env: Env): AppConfig {
-  const result = parseConfig(env);
+export function loadConfigOrExit<
+  Schema extends z.ZodType = typeof configSchema,
+>(env: Env, schema?: Schema): z.output<Schema> {
+  const result = parseConfig(env, schema);
   if (result.success) {
     return result.config;
   }
