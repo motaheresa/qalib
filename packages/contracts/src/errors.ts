@@ -38,6 +38,7 @@ export const ERROR_CODES = defineErrorCodes({
   VALIDATION_FAILED: { status: 422, title: "Unprocessable Content" },
   TOO_MANY_REQUESTS: { status: 429, title: "Too Many Requests" },
   INTERNAL_ERROR: { status: 500, title: "Internal Server Error" },
+  SERVICE_UNAVAILABLE: { status: 503, title: "Service Unavailable" },
 });
 
 export type ErrorCode = keyof typeof ERROR_CODES;
