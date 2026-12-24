@@ -30,7 +30,9 @@ describe("observability is off by default", () => {
   });
 
   it("starts no Sentry without SENTRY_DSN", () => {
-    expect(initSentry(configSchema.parse({ NODE_ENV: "test" }))).toBe(false);
+    expect(
+      initSentry(configSchema.parse({ NODE_ENV: "test", ROLE: "web" })),
+    ).toBe(false);
     expect(Sentry.isInitialized()).toBe(false);
   });
 });

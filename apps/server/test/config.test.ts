@@ -7,12 +7,12 @@ afterEach(() => {
 });
 
 describe("parseConfig", () => {
-  it("applies the secure defaults when the env is empty", () => {
-    expect(parseConfig({})).toEqual({
+  it("applies the secure defaults for everything but ROLE", () => {
+    expect(parseConfig({ ROLE: "worker" })).toEqual({
       success: true,
       config: {
         NODE_ENV: "production",
-        ROLE: "all",
+        ROLE: "worker",
         PORT: 3000,
         HOST: "127.0.0.1",
       },
@@ -30,8 +30,20 @@ describe("parseConfig", () => {
     expect(result.issues.join("\n")).toMatch(/PORT:/);
   });
 
+  it("requires ROLE: one process per role, no default", () => {
+    const result = parseConfig({});
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.issues.join("\n")).toMatch(/ROLE:/);
+  });
+
+  it.each([["all"], ["both"], [""]])("rejects ROLE=%s", (role) => {
+    expect(parseConfig({ ROLE: role }).success).toBe(false);
+  });
+
   it("rejects a port outside 1-65535", () => {
-    expect(parseConfig({ PORT: "70000" }).success).toBe(false);
+    expect(parseConfig({ ROLE: "web", PORT: "70000" }).success).toBe(false);
   });
 });
 

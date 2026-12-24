@@ -12,7 +12,7 @@ describe("health endpoint", () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    const config = configSchema.parse({ NODE_ENV: "test" });
+    const config = configSchema.parse({ NODE_ENV: "test", ROLE: "web" });
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule.forRoot(config)],
     }).compile();

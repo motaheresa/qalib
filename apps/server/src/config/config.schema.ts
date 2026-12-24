@@ -7,7 +7,9 @@ import { z } from "zod";
 export const configSchema = z.object({
   // Secure by default: without an explicit value the server runs as production.
   NODE_ENV: z.enum(["development", "test", "production"]).default("production"),
-  ROLE: z.enum(["web", "worker", "all"]).default("all"),
+  // One process per role (the worker runs isolated, under its own user and
+  // memory limit). No default: every process must say what it is.
+  ROLE: z.enum(["web", "worker"]),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   // Localhost only by default; binding to all interfaces is an explicit choice.
   HOST: z.string().min(1).default("127.0.0.1"),

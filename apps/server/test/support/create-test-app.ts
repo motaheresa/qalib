@@ -40,7 +40,7 @@ export interface TestApp {
 /** The real AppModule (logger, filter, guard) plus the test-only routes. */
 export async function createTestApp(): Promise<TestApp> {
   const logs = new MemoryLogs();
-  const config = configSchema.parse({ NODE_ENV: "test" });
+  const config = configSchema.parse({ NODE_ENV: "test", ROLE: "web" });
   const moduleRef = await Test.createTestingModule({
     imports: [
       AppModule.forRoot(config, { logging: { destination: logs } }),

@@ -14,7 +14,7 @@ Rules for anyone (human or coding agent) working on this repo.
 - pnpm workspaces + Turborepo.
 - TypeScript strict, ESM everywhere (NodeNext).
 - Zod.
-- `apps/server`: NestJS modular monolith, started by `ROLE=web|worker|all`.
+- `apps/server`: NestJS modular monolith, started by `ROLE=web|worker` (one process per role).
 - `apps/web`: Next.js App Router, Tailwind + shadcn/ui.
 - Postgres + Drizzle.
 - pg-boss queue.

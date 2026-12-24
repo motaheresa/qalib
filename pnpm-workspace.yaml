@@ -12,3 +12,7 @@ allowBuilds:
   # Its postinstall only checks the native binary and falls back to @swc/wasm.
   # The native binary comes from a platform optionalDependency, so we skip it.
   "@swc/core": false
+  # Same pattern (pulled in by drizzle-kit, tsx and vite): its postinstall only
+  # checks the native binary and can download it; the binary comes from a
+  # platform optionalDependency.
+  esbuild: false

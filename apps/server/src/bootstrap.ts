@@ -63,20 +63,15 @@ export async function startWorker(
   return worker;
 }
 
-/** Starts web, worker or both, depending on ROLE. */
+/** Starts this process's role: the HTTP server (web) or the worker. */
 export async function bootstrap(config: AppConfig): Promise<ServerHandles> {
-  const handles: ServerHandles = {};
-  if (config.ROLE === "web" || config.ROLE === "all") {
-    handles.web = await startWeb(config);
-  }
-  if (config.ROLE === "worker" || config.ROLE === "all") {
-    handles.worker = await startWorker(config);
-  }
-  return handles;
+  return config.ROLE === "web"
+    ? { web: await startWeb(config) }
+    : { worker: await startWorker(config) };
 }
 
 /**
- * Closes web first (stop taking requests, finish open ones), then the worker.
+ * Closes this process's app (web: stop taking requests, finish open ones).
  * close() runs Nest's shutdown hooks (onModuleDestroy, beforeApplicationShutdown,
  * onApplicationShutdown) for every module.
  */
@@ -131,9 +126,9 @@ export async function shutdownGracefully(
 }
 
 /**
- * One coordinator for graceful shutdown. Nest's enableShutdownHooks() is not
- * used: with ROLE=all each context would kill the process as soon as it
- * finished closing, cutting the other one short.
+ * One coordinator for graceful shutdown: close the app, then flush telemetry
+ * and Sentry, all within one timeout. Nest's enableShutdownHooks() is not
+ * used: it kills the process as soon as the app is closed, before the flush.
  */
 export function registerShutdownHandlers(handles: ServerHandles): void {
   let shuttingDown = false;

@@ -47,6 +47,7 @@ describe("Sentry (enabled, test transport)", () => {
   beforeAll(async () => {
     const config = configSchema.parse({
       NODE_ENV: "test",
+      ROLE: "web",
       SENTRY_DSN: "https://public@sentry.example.invalid/1",
     });
     expect(initSentry(config, { transport: testTransport })).toBe(true);
