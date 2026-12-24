@@ -11,6 +11,8 @@ export const configSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   // Localhost only by default; binding to all interfaces is an explicit choice.
   HOST: z.string().min(1).default("127.0.0.1"),
+  // Error tracking (Sentry, self-hosted Sentry or GlitchTip). Off when unset.
+  SENTRY_DSN: z.url().optional(),
 });
 
 export type AppConfig = z.infer<typeof configSchema>;
