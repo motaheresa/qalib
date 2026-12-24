@@ -16,3 +16,7 @@ allowBuilds:
   # checks the native binary and can download it; the binary comes from a
   # platform optionalDependency.
   esbuild: false
+  # Pulled in by next-intl. Its install script only builds from source when
+  # the prebuilt binary is missing; the binary comes from a platform
+  # optionalDependency.
+  "@parcel/watcher": false
