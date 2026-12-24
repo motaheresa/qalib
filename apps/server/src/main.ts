@@ -1,7 +1,8 @@
 // Entry point. The order matters: OpenTelemetry can only instrument modules
 // that load after it starts, so this file imports nothing from the app
-// statically (Nest, Express, Pino...). ESLint enforces that; see
-// eslint.config.js. The app itself is loaded with a dynamic import, last.
+// statically (Nest, Express, Pino...). dependency-cruiser enforces that; see
+// packages/config/dependency-cruiser.mjs. The app itself is loaded with a
+// dynamic import, last.
 import { startTelemetry } from "./common/observability/telemetry.js";
 import { loadEnvFileIfExists } from "./config/load-env-file.js";
 

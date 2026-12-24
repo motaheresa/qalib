@@ -81,13 +81,59 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 
    Both read the same `.env`. The `ROLE` set by the script wins over `.env`.
 
+## Module boundaries
+
+The server is split into feature modules under `apps/server/src/modules/<name>/`. Their boundaries are checked by [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) as part of `pnpm lint`. All architecture rules live in one file, [`packages/config/dependency-cruiser.mjs`](packages/config/dependency-cruiser.mjs). ESLint only checks code style.
+
+**A module's `index.ts` is its public API.** It re-exports only the Nest module, the one service other modules may use, and public types:
+
+```ts
+// apps/server/src/modules/files/index.ts
+export { FilesModule } from "./files.module.js";
+export { FilesService } from "./files.service.js";
+export type { FileRef } from "./files.types.js";
+```
+
+The Nest module's `exports` lists only that service.
+
+**Other code imports a module only from its `index.ts`:**
+
+```ts
+// apps/server/src/modules/templates/templates.service.ts
+
+// Good: through the public API
+import { FilesService } from "../files/index.js";
+
+// Bad: a file inside another module (fails `module-public-api`)
+import { FilesService } from "../files/files.service.js";
+
+// Bad: another module's table (fails `module-tables-private`)
+import { files } from "../files/files.schema.js";
+```
+
+The rules:
+
+- Import another module only from its `index.ts` (`module-public-api`, and `outside-modules-use-index` for `app.module.ts` and other code outside `src/modules`).
+- `index.ts` re-exports only from `<name>.module.ts`, `<name>.service.ts` and `*.types.ts` (`module-index-exports`).
+- Tables are private. Never import another module's `*.schema.ts` (`module-tables-private`). Get that data through the owning module's service. Raw SQL on another module's tables can't be caught by a tool, so reviews check it.
+- No dependency cycles between modules (`no-module-cycles`). If two modules need each other, move the shared piece into `src/common`, or make the dependency go one way.
+- `src/common` never imports from `src/modules` (`common-not-to-modules`).
+- `main.ts` statically imports only the env loader and telemetry (`main-imports-only-bootstrap`).
+- `packages/contracts` imports no Node built-ins and no `@nestjs/*`, because the browser uses it too (`contracts-no-node-builtins`, `contracts-no-nestjs`).
+
+A failing rule prints its name, the import that broke it, and what to do instead. Each rule has a failing and a passing example in `apps/server/test/fixtures/architecture/`. If you change a rule, update its fixtures. To see how the server's modules depend on each other, print a Mermaid graph (GitHub renders it in a PR or issue):
+
+```sh
+pnpm --filter @qalib/server deps:graph
+```
+
 ## CI
 
 Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It has these jobs:
 
 | Job       | What it checks                                                                                                                                                                                  |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quality` | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`                                                                                                                                              |
+| `quality` | `pnpm format:check`, `pnpm lint` (ESLint and the [module boundaries](#module-boundaries)), `pnpm typecheck`                                                                                     |
 | `test`    | `pnpm test` against a Postgres 17 container. The superuser only creates a normal role (not a superuser, no `CREATEDB` or `CREATEROLE`) and a test database it owns. The tests run as that role. |
 | `build`   | `pnpm build` for every package and app                                                                                                                                                          |
 | `ci`      | The gate: passes only if every job above succeeded                                                                                                                                              |
