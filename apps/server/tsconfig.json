@@ -7,6 +7,5 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true
   },
-  "include": ["src", "test", "vitest.config.ts", "drizzle.config.ts"],
-  "exclude": ["test/fixtures/architecture"]
+  "include": ["src", "test", "vitest.config.ts", "drizzle.config.ts"]
 }

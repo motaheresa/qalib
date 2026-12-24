@@ -11,6 +11,11 @@
     "./prettier": "./prettier.js",
     "./dependency-cruiser": "./dependency-cruiser.mjs"
   },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
   "dependencies": {
     "@eslint/js": "10.0.1",
     "typescript-eslint": "8.76.0"
@@ -21,8 +26,10 @@
     "typescript": ">=6.0.0 <6.1.0"
   },
   "devDependencies": {
+    "@types/node": "26.6.12",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }

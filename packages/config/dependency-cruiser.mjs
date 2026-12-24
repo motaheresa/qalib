@@ -1,5 +1,5 @@
 // @ts-check
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 
 /**
  * Architecture rules for the whole repo, checked by dependency-cruiser in each
