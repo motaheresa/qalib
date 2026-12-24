@@ -10,7 +10,7 @@ import {
 } from "./common/logging/logging.module.js";
 import { ConfigModule } from "./config/config.module.js";
 import type { AppConfig } from "./config/config.schema.js";
-import { HealthModule } from "./modules/health/health.module.js";
+import { HealthModule } from "./modules/health/index.js";
 
 export interface AppModuleOptions {
   logging?: LoggingOptions;
