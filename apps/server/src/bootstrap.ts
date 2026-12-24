@@ -8,6 +8,8 @@ import { NestFactory } from "@nestjs/core";
 import { Logger as PinoLogger } from "nestjs-pino";
 
 import { AppModule } from "./app.module.js";
+import { closeSentry } from "./common/observability/sentry.js";
+import { shutdownTelemetry } from "./common/observability/telemetry.js";
 import { requestIdMiddleware } from "./common/request-context/request-id.middleware.js";
 import type { AppConfig } from "./config/config.schema.js";
 import { WorkerModule } from "./worker.module.js";
@@ -83,6 +85,15 @@ export async function closeServer(handles: ServerHandles): Promise<void> {
   await handles.worker?.close();
 }
 
+/**
+ * Sends what is still buffered (last spans, metrics and Sentry events) and
+ * stops both SDKs. Runs after the app is closed, so in-flight requests have
+ * finished their spans. No-op for whatever is off.
+ */
+export async function flushObservability(timeoutMs: number): Promise<void> {
+  await Promise.all([shutdownTelemetry(), closeSentry(timeoutMs)]);
+}
+
 /** How long a graceful shutdown may take before the process is forced to exit. */
 export const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -108,6 +119,8 @@ export async function shutdownGracefully(
 
   try {
     await closeServer(handles);
+    // Inside the same timeout: a slow collector can't hold the process forever.
+    await flushObservability(timeoutMs);
     clearTimeout(forceExitTimer);
     process.exit(0);
   } catch (error: unknown) {
