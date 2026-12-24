@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { register } from "node:module";
 
 import type { IMetricReader } from "@opentelemetry/sdk-metrics";
@@ -56,7 +57,7 @@ export async function startTelemetry(
     { getNumberFromEnv, W3CTraceContextPropagator },
     { registerInstrumentations },
     { detectResources, envDetector, resourceFromAttributes },
-    { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION },
+    { ATTR_SERVICE_INSTANCE_ID, ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION },
     { BatchSpanProcessor, TracerProvider },
     { MeterProvider, PeriodicExportingMetricReader },
     { OTLPTraceExporter },
@@ -83,10 +84,17 @@ export async function startTelemetry(
   ]);
 
   // Our attributes first; OTEL_SERVICE_NAME and OTEL_RESOURCE_ATTRIBUTES win.
-  const config = configSchema.safeParse(env);
+  // Only the fields telemetry needs: the rest of the config (e.g. a missing
+  // DATABASE_URL) is validated later, and must not drop these attributes.
+  const config = configSchema
+    .pick({ NODE_ENV: true, ROLE: true })
+    .safeParse(env);
   const resource = resourceFromAttributes({
     [ATTR_SERVICE_NAME]: SERVICE_NAME,
     [ATTR_SERVICE_VERSION]: getServiceVersion(),
+    // One id per process start: tells apart web and worker processes (and
+    // instances of the same role). OTEL_RESOURCE_ATTRIBUTES can override it.
+    [ATTR_SERVICE_INSTANCE_ID]: randomUUID(),
     ...(config.success && {
       "deployment.environment.name": config.data.NODE_ENV,
       "qalib.role": config.data.ROLE,

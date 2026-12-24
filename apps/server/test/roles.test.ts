@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { bootstrap, closeServer } from "../src/bootstrap.js";
 import { configSchema } from "../src/config/config.schema.js";
 import { WorkerService } from "../src/worker.service.js";
+import { requireTestDatabaseUrl } from "./support/test-database.js";
 
 const HOST = "127.0.0.1";
 
@@ -44,6 +45,7 @@ async function startRole(role: "web" | "worker") {
   const config = configSchema.parse({
     NODE_ENV: "test",
     ROLE: role,
+    DATABASE_URL: requireTestDatabaseUrl(),
     HOST,
     PORT: String(port),
   });

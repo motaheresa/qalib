@@ -1,0 +1,4 @@
+-- Baseline: intentionally empty. It gives the migrations folder its journal
+-- (meta/_journal.json) before the first real tables exist, so the runner
+-- always has something to read and a wrong migrations path fails loudly.
+-- The first tables arrive with the Auth module.

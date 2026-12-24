@@ -23,6 +23,8 @@ export function initSentry(
     dsn: config.SENTRY_DSN,
     release: `${SERVICE_NAME}@${getServiceVersion()}`,
     environment: config.NODE_ENV,
+    // Every event says which process sent it (web or worker).
+    initialScope: { tags: { role: config.ROLE } },
     // Our OpenTelemetry setup owns tracing: Sentry must not register a tracer
     // provider (the v11 default, kept explicit), and tracing stays off
     // (no tracesSampleRate / tracesSampler).

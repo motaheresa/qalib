@@ -7,7 +7,7 @@ import type { Options } from "pino-http";
 
 import type { AppConfig } from "../../config/config.schema.js";
 import { getRequestId } from "../request-context/request-context.js";
-import { buildRedactPaths } from "./redact-paths.js";
+import { buildPinoOptions, isPrettyLogging } from "./pino-options.js";
 
 export interface LoggingOptions {
   /** Where log lines go. Only tests set it, to read the lines back. */
@@ -15,20 +15,15 @@ export interface LoggingOptions {
 }
 
 function buildPinoHttpOptions(config: AppConfig): Options {
-  const options: Options = {
-    level: "info",
+  return {
+    // Level, redaction and pretty/JSON: the same as every other log.
+    ...buildPinoOptions(isPrettyLogging(config.NODE_ENV)),
     // The request id middleware runs first and has already picked the id.
     genReqId: () => getRequestId() ?? randomUUID(),
     // Logs written inside a request get `request_id` instead of the whole req.
     quietReqLogger: true,
     customAttributeKeys: { reqId: "request_id" },
-    redact: { paths: buildRedactPaths(), censor: "[REDACTED]" },
   };
-  if (config.NODE_ENV === "development") {
-    // Human-readable logs locally; JSON everywhere else.
-    options.transport = { target: "pino-pretty" };
-  }
-  return options;
 }
 
 /** Pino as the application logger, for both the web server and the worker. */

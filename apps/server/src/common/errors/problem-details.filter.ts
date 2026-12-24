@@ -78,11 +78,14 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const problem = toProblem(exception);
     const requestId =
       getRequestId() ?? response.getHeader(REQUEST_ID_HEADER)?.toString();
-    if (problem.status >= 500) {
-      // Unexpected: log it and report it. Expected 4xx errors are never reported.
+    if (problem.code === ERROR_CODES.INTERNAL_ERROR.code) {
+      // Unexpected (a bug): log it and report it.
       this.logger.error(exception);
       captureUnexpectedError(exception, requestId);
     }
+    // A deliberate 5xx (e.g. SERVICE_UNAVAILABLE) is neither logged nor
+    // reported here: whoever throws it logs it once, with the real cause
+    // (readiness probes would otherwise flood Sentry and the logs).
     const body: ProblemDetails = {
       type: "about:blank",
       ...problem,

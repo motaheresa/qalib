@@ -6,6 +6,7 @@ import type { App } from "supertest/types.js";
 import { AppModule } from "../../src/app.module.js";
 import { configureWebApp } from "../../src/bootstrap.js";
 import { configSchema } from "../../src/config/config.schema.js";
+import { requireTestDatabaseUrl } from "./test-database.js";
 import { TestRoutesModule } from "./test-routes.module.js";
 
 export type LogLine = Record<string, unknown>;
@@ -37,10 +38,28 @@ export interface TestApp {
   logs: MemoryLogs;
 }
 
-/** The real AppModule (logger, filter, guard) plus the test-only routes. */
-export async function createTestApp(): Promise<TestApp> {
+export interface TestAppOptions {
+  /** Defaults to TEST_DATABASE_URL; pass an unreachable URL for "DB down". */
+  databaseUrl?: string;
+}
+
+/**
+ * The real AppModule (logger, filter, guard) plus the test-only routes.
+ *
+ * Reading logs: nestjs-pino keeps one root logger per process, built from the
+ * first app's settings. Only the first app created in a test file writes to
+ * its `logs`; a test that reads logs must be the only app in its file
+ * (Vitest runs each file in its own worker).
+ */
+export async function createTestApp(
+  options: TestAppOptions = {},
+): Promise<TestApp> {
   const logs = new MemoryLogs();
-  const config = configSchema.parse({ NODE_ENV: "test" });
+  const config = configSchema.parse({
+    NODE_ENV: "test",
+    ROLE: "web",
+    DATABASE_URL: options.databaseUrl ?? requireTestDatabaseUrl(),
+  });
   const moduleRef = await Test.createTestingModule({
     imports: [
       AppModule.forRoot(config, { logging: { destination: logs } }),

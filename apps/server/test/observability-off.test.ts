@@ -30,7 +30,16 @@ describe("observability is off by default", () => {
   });
 
   it("starts no Sentry without SENTRY_DSN", () => {
-    expect(initSentry(configSchema.parse({ NODE_ENV: "test" }))).toBe(false);
+    expect(
+      initSentry(
+        configSchema.parse({
+          NODE_ENV: "test",
+          ROLE: "web",
+          // Never connected to: initSentry only reads the config.
+          DATABASE_URL: "postgres://unused@localhost/unused",
+        }),
+      ),
+    ).toBe(false);
     expect(Sentry.isInitialized()).toBe(false);
   });
 });
