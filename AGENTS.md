@@ -48,7 +48,7 @@ Dependency direction: modules may import from common; common never imports from 
 ## Architecture rules
 
 - Next.js is UI only. No business logic in route handlers or server actions. All data comes from the Nest API under `/api` on the same domain.
-- Server modules talk only through their exported services. A module never reads another module's tables.
+- Server modules talk only through their exported services. A module never reads another module's tables. See "Module boundaries".
 - Every tenant-owned table has `workspace_id`, and every query goes through the data access layer that applies it. A resource from another workspace returns 404, not 403.
 - Deny by default: every route requires auth unless marked `@Public()`.
 - Errors use RFC 9457 (`application/problem+json`) with a stable `code` and `request_id`.
@@ -57,6 +57,17 @@ Dependency direction: modules may import from common; common never imports from 
 - Public API IDs are prefixed (`tpl_`, `gen_`, `key_`).
 - Secrets live only in env and never appear in logs.
 - Think about Arabic/RTL in every UI and rendering change.
+
+## Module boundaries
+
+Checked by dependency-cruiser in `pnpm lint` (rules in `packages/config/dependency-cruiser.mjs`), except where marked "review".
+
+- Each module in `apps/server/src/modules/<name>/` has an `index.ts`: its public API. It re-exports only the Nest module (`<name>.module.ts`), the service other modules may use (`<name>.service.ts`) and public types (`*.types.ts`).
+- Everything outside a module imports it only from its `index.ts`, never from a file inside it.
+- A module's Nest `exports` holds only that service (review).
+- Tables are private: never import another module's `*.schema.ts`, and never query another module's tables with raw SQL (review). Use that module's service.
+- No dependency cycles between modules.
+- `src/common` never imports from `src/modules`. `main.ts` imports only the env loader and telemetry. `packages/contracts` imports no Node built-ins and no `@nestjs/*`.
 
 ## Conventions
 
