@@ -30,4 +30,28 @@ export default [
       ],
     },
   },
+  {
+    // Load order (see src/main.ts): telemetry must start before Nest, Express
+    // and Pino load, so main.ts statically imports only these two files and
+    // loads the app with a dynamic import.
+    files: ["src/main.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              // Anything except exactly these two paths. (A glob allow-list
+              // can't work: "!" can't re-include a file once "*" matched its
+              // folder.)
+              regex:
+                "^(?!(\\./config/load-env-file\\.js|\\./common/observability/telemetry\\.js)$)",
+              message:
+                "main.ts must not statically import the app: OpenTelemetry has to start first. Load app code through the dynamic import of ./server.js.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];

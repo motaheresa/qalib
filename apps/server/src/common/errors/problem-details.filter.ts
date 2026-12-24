@@ -8,6 +8,7 @@ import {
 import { ERROR_CODES, type ProblemDetails } from "@qalib/contracts";
 import type { Request, Response } from "express";
 
+import { captureUnexpectedError } from "../observability/sentry.js";
 import { getRequestId } from "../request-context/request-context.js";
 import { REQUEST_ID_HEADER } from "../request-context/request-id.middleware.js";
 import { AppError, ValidationError } from "./app-error.js";
@@ -75,12 +76,13 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const response = http.getResponse<Response>();
 
     const problem = toProblem(exception);
-    if (problem.status >= 500) {
-      this.logger.error(exception);
-    }
-
     const requestId =
       getRequestId() ?? response.getHeader(REQUEST_ID_HEADER)?.toString();
+    if (problem.status >= 500) {
+      // Unexpected: log it and report it. Expected 4xx errors are never reported.
+      this.logger.error(exception);
+      captureUnexpectedError(exception, requestId);
+    }
     const body: ProblemDetails = {
       type: "about:blank",
       ...problem,
