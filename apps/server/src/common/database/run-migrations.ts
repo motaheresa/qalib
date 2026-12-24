@@ -89,13 +89,35 @@ export async function runMigrationsOrExit(
   try {
     await runMigrations(options);
   } catch (error: unknown) {
-    options.logger.fatal(
-      {
-        context: "Migrations",
-        err: withoutSecrets(error, connectionUrlSecrets(options.databaseUrl)),
-      },
-      "Database migrations failed",
-    );
+    logMigrationFailure(options.logger, error, options.databaseUrl);
     process.exit(1);
+  }
+}
+
+/** Used when the real error can't be logged safely: says nothing secret. */
+export const UNLOGGABLE_MIGRATION_ERROR =
+  "Database migrations failed, and the error could not be logged without secrets";
+
+/**
+ * Writes the fatal line for a failed migration. Never throws: it runs inside
+ * a catch right before exit, so a failure here would bring back the
+ * plain-text crash. If censoring the error fails, a generic error is logged
+ * instead (no URL, no password).
+ */
+export function logMigrationFailure(
+  logger: Logger,
+  error: unknown,
+  databaseUrl: string,
+): void {
+  let err: Error;
+  try {
+    err = withoutSecrets(error, connectionUrlSecrets(databaseUrl));
+  } catch {
+    err = new Error(UNLOGGABLE_MIGRATION_ERROR);
+  }
+  try {
+    logger.fatal({ context: "Migrations", err }, "Database migrations failed");
+  } catch {
+    // Nothing safe is left to try; the caller still exits with code 1.
   }
 }

@@ -4,9 +4,11 @@ import pg from "pg";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  logMigrationFailure,
   MIGRATIONS_APPLICATION_NAME,
   runMigrations,
   runMigrationsOrExit,
+  UNLOGGABLE_MIGRATION_ERROR,
 } from "../src/common/database/run-migrations.js";
 import { createLogger } from "../src/common/logging/pino-options.js";
 import { MemoryLogs } from "./support/create-test-app.js";
@@ -172,4 +174,38 @@ describe("migration failure at startup", () => {
       expect(text).not.toContain(decodeURIComponent(password));
     },
   );
+});
+
+describe("logMigrationFailure", () => {
+  it("never throws: if censoring fails, it logs a generic fatal line without secrets", () => {
+    const url = "postgres://app:s3cr3t-pw@db.internal:5432/qalib";
+    const error = new Error(`failed on ${url}`);
+    // Reading this property throws, so censoring the error fails.
+    Object.defineProperty(error, "detail", {
+      enumerable: true,
+      get(): never {
+        throw new Error(`getter failed for ${url}`);
+      },
+    });
+    const logs = new MemoryLogs();
+
+    expect(() => {
+      logMigrationFailure(
+        createLogger({ pretty: false, destination: logs }),
+        error,
+        url,
+      );
+    }).not.toThrow();
+
+    const lines = logs.lines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      level: 60,
+      context: "Migrations",
+      msg: "Database migrations failed",
+      err: { message: UNLOGGABLE_MIGRATION_ERROR },
+    });
+    expect(logs.text()).not.toContain("s3cr3t-pw");
+    expect(logs.text()).not.toContain("db.internal");
+  });
 });

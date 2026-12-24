@@ -18,49 +18,72 @@ export function connectionUrlSecrets(url: string): string[] {
   return secrets.filter((secret) => secret !== "");
 }
 
-function censorValue(value: unknown, secrets: readonly string[]): unknown {
-  if (typeof value === "string") {
-    return secrets.reduce(
-      (text, secret) => text.split(secret).join(CENSOR),
-      value,
-    );
-  }
-  if (value instanceof Error) {
-    return censorError(value, secrets);
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => censorValue(item, secrets));
-  }
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        censorValue(item, secrets),
-      ]),
-    );
-  }
-  return value;
-}
+/**
+ * One walk over an error and everything it references. `copies` maps each
+ * original object, array or error to its copy: a reference seen again (a
+ * cycle, or the same object twice) gets that copy instead of a new walk, so
+ * the copy keeps the same shape, cycles included. Pino's serializer then
+ * writes "[Circular]" where a cycle repeats, as it does for any object.
+ */
+class Censor {
+  private readonly copies = new WeakMap<object, unknown>();
 
-function censorError(error: Error, secrets: readonly string[]): Error {
-  // Same prototype, so Pino's err serializer still reports the real type.
-  const copy = Object.create(Object.getPrototypeOf(error) as object) as Error;
-  // Own properties, enumerable or not (message, stack, code, cause, ...).
-  // Read through the property, not its descriptor: in V8 `stack` is an
-  // accessor, and the copy keeps its censored value as plain data.
-  for (const key of Object.getOwnPropertyNames(error)) {
-    const descriptor = Object.getOwnPropertyDescriptor(error, key);
-    Object.defineProperty(copy, key, {
-      value: censorValue(
-        (error as unknown as Record<string, unknown>)[key],
-        secrets,
-      ),
-      enumerable: descriptor?.enumerable ?? false,
-      writable: true,
-      configurable: true,
-    });
+  constructor(private readonly secrets: readonly string[]) {}
+
+  value(value: unknown): unknown {
+    if (typeof value === "string") {
+      return this.secrets.reduce(
+        (text, secret) => text.split(secret).join(CENSOR),
+        value,
+      );
+    }
+    if (value === null || typeof value !== "object") {
+      return value;
+    }
+    if (this.copies.has(value)) {
+      return this.copies.get(value);
+    }
+    if (value instanceof Error) {
+      return this.error(value);
+    }
+    if (Array.isArray(value)) {
+      const copy: unknown[] = [];
+      this.copies.set(value, copy); // before the items: they may point back
+      for (const item of value) {
+        copy.push(this.value(item));
+      }
+      return copy;
+    }
+    const copy: Record<string, unknown> = {};
+    this.copies.set(value, copy);
+    for (const [key, item] of Object.entries(value)) {
+      copy[key] = this.value(item);
+    }
+    return copy;
   }
-  return copy;
+
+  error(error: Error): Error {
+    const known = this.copies.get(error);
+    if (known !== undefined) {
+      return known as Error;
+    }
+    // Same prototype, so Pino's err serializer still reports the real type.
+    const copy = Object.create(Object.getPrototypeOf(error) as object) as Error;
+    this.copies.set(error, copy); // before the properties: a cause may loop
+    // Own properties, enumerable or not (message, stack, code, cause, ...).
+    // Read through the property, not its descriptor: in V8 `stack` is an
+    // accessor, and the copy keeps its censored value as plain data.
+    for (const key of Object.getOwnPropertyNames(error)) {
+      const descriptor = Object.getOwnPropertyDescriptor(error, key);
+      Object.defineProperty(copy, key, {
+        value: this.value((error as unknown as Record<string, unknown>)[key]),
+        enumerable: descriptor?.enumerable ?? false,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return copy;
+  }
 }
 
 /**
@@ -76,8 +99,9 @@ export function withoutSecrets(
 ): Error {
   // Longest first, so the URL is censored before the password inside it.
   const ordered = [...secrets].sort((a, b) => b.length - a.length);
+  const censor = new Censor(ordered);
   if (error instanceof Error) {
-    return censorError(error, ordered);
+    return censor.error(error);
   }
-  return new Error(String(censorValue(String(error), ordered)));
+  return new Error(String(censor.value(String(error))));
 }
