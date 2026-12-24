@@ -81,6 +81,21 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 
    Both read the same `.env`. The `ROLE` set by the script wins over `.env`.
 
+## CI
+
+Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It has these jobs:
+
+| Job       | What it checks                                                                                                                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quality` | `pnpm format:check`, `pnpm lint`, `pnpm typecheck`                                                                                                                                              |
+| `test`    | `pnpm test` against a Postgres 17 container. The superuser only creates a normal role (not a superuser, no `CREATEDB` or `CREATEROLE`) and a test database it owns. The tests run as that role. |
+| `build`   | `pnpm build` for every package and app                                                                                                                                                          |
+| `ci`      | The gate: passes only if every job above succeeded                                                                                                                                              |
+
+`ci` is the only required check on `main`. When you add a job to the workflow, add it to the `needs` list of `ci` too, or the gate won't wait for it.
+
+To run the same checks locally, run the commands in [Install and check](#local-setup) from the repo root. `pnpm test` needs `TEST_DATABASE_URL` pointing at a test database owned by a normal user, as described in the PostgreSQL step above.
+
 ## Outside contributors
 
 The Jira board is private. If you're not on the team:
