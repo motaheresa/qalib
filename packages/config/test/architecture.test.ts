@@ -30,6 +30,9 @@ const RULES = [
   "no-module-cycles",
   "common-not-to-modules",
   "main-imports-only-bootstrap",
+  "feature-public-api",
+  "outside-features-use-index",
+  "shared-not-to-features",
   "contracts-no-node-builtins",
   "contracts-no-nestjs",
 ];

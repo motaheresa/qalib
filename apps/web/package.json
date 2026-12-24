@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start -p 3001",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . && depcruise --config node_modules/@qalib/config/dependency-cruiser.mjs --ts-config tsconfig.json --output-type err-long apps/web/src",
     "test": "vitest run"
   },
   "devDependencies": {

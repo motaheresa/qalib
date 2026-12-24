@@ -6,7 +6,8 @@ import { fileURLToPath, URL } from "node:url";
  * package's `lint` script. Code-style rules live in ESLint (eslint.js).
  *
  * Paths are relative to the repo root (`baseDir`), so one config can hold the
- * rules of every package: `apps/server/src/...`, `packages/contracts/src/...`.
+ * rules of every package: `apps/server/src/...`, `apps/web/src/...`,
+ * `packages/contracts/src/...`.
  */
 
 const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -14,6 +15,8 @@ const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SERVER = "^apps/server/src/";
 const MODULES = `${SERVER}modules/`;
 const CONTRACTS = "^packages/contracts/src/";
+const WEB = "^apps/web/src/";
+const FEATURES = `${WEB}features/`;
 
 const FRAMEWORK_FREE =
   "@qalib/contracts is imported by the browser too, so it must stay framework-free: no Node built-ins and no NestJS. Keep runtime-specific code in apps/server or apps/web.";
@@ -101,6 +104,39 @@ const config = {
         pathNot: `${SERVER}(config/load-env-file|common/observability/telemetry)\\.ts$`,
         dependencyTypesNot: ["dynamic-import"],
       },
+    },
+    {
+      name: "feature-public-api",
+      comment:
+        "A feature may use another feature only through its public API: import from @/features/<name> (its index.ts), never from a file inside it. If what you need isn't exported there, export it from that feature's index.ts.",
+      severity: "error",
+      from: { path: `${FEATURES}([^/]+)/` },
+      to: {
+        path: `${FEATURES}[^/]+/`,
+        pathNot: [`${FEATURES}$1/`, `${FEATURES}[^/]+/index\\.tsx?$`],
+      },
+    },
+    {
+      name: "outside-features-use-index",
+      comment:
+        "Code outside src/features (routes in src/app, src/i18n, ...) uses a feature only through its public API: import from @/features/<name> (its index.ts), never from a file inside it.",
+      severity: "error",
+      from: {
+        path: WEB,
+        pathNot: [FEATURES, `${WEB}shared/`],
+      },
+      to: {
+        path: `${FEATURES}[^/]+/`,
+        pathNot: `${FEATURES}[^/]+/index\\.tsx?$`,
+      },
+    },
+    {
+      name: "shared-not-to-features",
+      comment:
+        "src/shared is used by every feature, so it must not depend on any of them. Move the shared piece into src/shared, or let the feature pass it in (props, arguments).",
+      severity: "error",
+      from: { path: `${WEB}shared/` },
+      to: { path: FEATURES },
     },
     {
       name: "contracts-no-node-builtins",
