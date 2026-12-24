@@ -16,6 +16,15 @@ export interface TelemetryOverrides {
 let shutdownProviders: (() => Promise<void>) | undefined;
 
 /**
+ * Standard OTEL_TRACES_EXPORTER / OTEL_METRICS_EXPORTER: only "none" is
+ * honoured (to turn one signal off, e.g. metrics straight to Prometheus,
+ * which accepts no traces). Any other value means OTLP.
+ */
+function isSignalEnabled(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() !== "none";
+}
+
+/**
  * Starts OpenTelemetry traces and metrics, pushed over OTLP (http/protobuf).
  * Off unless OTEL_EXPORTER_OTLP_ENDPOINT is set: then nothing is started and
  * no SDK module is even loaded.
@@ -28,7 +37,9 @@ export async function startTelemetry(
   env: Env,
   overrides: TelemetryOverrides = {},
 ): Promise<boolean> {
-  if (!env.OTEL_EXPORTER_OTLP_ENDPOINT) {
+  const tracesEnabled = isSignalEnabled(env.OTEL_TRACES_EXPORTER);
+  const metricsEnabled = isSignalEnabled(env.OTEL_METRICS_EXPORTER);
+  if (!env.OTEL_EXPORTER_OTLP_ENDPOINT || (!tracesEnabled && !metricsEnabled)) {
     return false;
   }
 
@@ -87,27 +98,35 @@ export async function startTelemetry(
   );
   api.propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 
-  const tracerProvider = new TracerProvider({
-    resource,
-    spanProcessors: [
-      overrides.spanProcessor ??
-        new BatchSpanProcessor({ exporter: new OTLPTraceExporter() }),
-    ],
-  });
-  api.trace.setGlobalTracerProvider(tracerProvider);
+  const tracerProvider = tracesEnabled
+    ? new TracerProvider({
+        resource,
+        spanProcessors: [
+          overrides.spanProcessor ??
+            new BatchSpanProcessor({ exporter: new OTLPTraceExporter() }),
+        ],
+      })
+    : undefined;
+  if (tracerProvider) {
+    api.trace.setGlobalTracerProvider(tracerProvider);
+  }
 
-  const meterProvider = new MeterProvider({
-    resource,
-    readers: [
-      overrides.metricReader ??
-        new PeriodicExportingMetricReader({
-          exporter: new OTLPMetricExporter(),
-          exportIntervalMillis:
-            getNumberFromEnv("OTEL_METRIC_EXPORT_INTERVAL") ?? 60_000,
-        }),
-    ],
-  });
-  api.metrics.setGlobalMeterProvider(meterProvider);
+  const meterProvider = metricsEnabled
+    ? new MeterProvider({
+        resource,
+        readers: [
+          overrides.metricReader ??
+            new PeriodicExportingMetricReader({
+              exporter: new OTLPMetricExporter(),
+              exportIntervalMillis:
+                getNumberFromEnv("OTEL_METRIC_EXPORT_INTERVAL") ?? 60_000,
+            }),
+        ],
+      })
+    : undefined;
+  if (meterProvider) {
+    api.metrics.setGlobalMeterProvider(meterProvider);
+  }
 
   // Only what we use; database instrumentation comes with the database.
   registerInstrumentations({
@@ -121,7 +140,7 @@ export async function startTelemetry(
   });
 
   shutdownProviders = async () => {
-    await Promise.all([tracerProvider.shutdown(), meterProvider.shutdown()]);
+    await Promise.all([tracerProvider?.shutdown(), meterProvider?.shutdown()]);
   };
   return true;
 }
