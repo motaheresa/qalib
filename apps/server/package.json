@@ -15,6 +15,7 @@
     "db:migrate": "node dist/migrate.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && depcruise --config node_modules/@qalib/config/dependency-cruiser.mjs --output-type err-long apps/server/src",
+    "deps:graph": "depcruise --config node_modules/@qalib/config/dependency-cruiser.mjs --include-only \"^apps/server/src\" --collapse \"^apps/server/src/(modules|common)/[^/]+\" --output-type mermaid apps/server/src",
     "test": "vitest run"
   },
   "devDependencies": {
