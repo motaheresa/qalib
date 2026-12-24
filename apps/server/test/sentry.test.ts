@@ -75,6 +75,7 @@ describe("Sentry (enabled, test transport)", () => {
     expect(events).toHaveLength(1);
     const [event] = events;
     expect(event?.tags?.request_id).toBe(response.headers["x-request-id"]);
+    expect(event?.tags?.role).toBe("web");
     expect(event?.release).toBe(`qalib-server@${getServiceVersion()}`);
     expect(event?.environment).toBe("test");
     expect(event?.exception?.values?.[0]?.value).toBe(SECRET_IN_ERROR);
