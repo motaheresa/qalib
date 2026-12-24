@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { loadConfigOrExit, parseConfig } from "../src/config/load-config.js";
+import { MemoryLogs } from "./support/create-test-app.js";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -76,21 +77,28 @@ describe("parseConfig", () => {
 });
 
 describe("loadConfigOrExit", () => {
-  it("prints every issue and exits with code 1", () => {
+  it("logs every issue as one Pino fatal line and exits with code 1", () => {
     const exit = vi.spyOn(process, "exit").mockImplementation(() => {
       throw new Error("process.exit called");
     });
-    const error = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const logs = new MemoryLogs();
 
-    expect(() => loadConfigOrExit({ ROLE: "foo", PORT: "abc" })).toThrow(
-      "process.exit called",
-    );
+    expect(() =>
+      loadConfigOrExit({ ROLE: "foo", PORT: "abc" }, { logDestination: logs }),
+    ).toThrow("process.exit called");
 
     expect(exit).toHaveBeenCalledWith(1);
-    const output = error.mock.calls.flat().join("\n");
-    expect(output).toMatch(/ROLE:/);
-    expect(output).toMatch(/PORT:/);
+    const lines = logs.lines();
+    expect(lines).toHaveLength(1);
+    const [line] = lines;
+    expect(line).toMatchObject({
+      level: 60, // fatal
+      context: "Config",
+      msg: "Invalid environment configuration",
+    });
+    const issues = (line?.issues ?? []) as string[];
+    expect(issues.join("\n")).toMatch(/ROLE:/);
+    expect(issues.join("\n")).toMatch(/PORT:/);
+    expect(issues.join("\n")).toMatch(/DATABASE_URL:/);
   });
 });

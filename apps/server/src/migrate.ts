@@ -4,17 +4,26 @@
 import { z } from "zod";
 
 import { runMigrations } from "./common/database/run-migrations.js";
-import { postgresUrl } from "./config/config.schema.js";
+import {
+  createLogger,
+  isPrettyLogging,
+} from "./common/logging/pino-options.js";
+import { configSchema, postgresUrl } from "./config/config.schema.js";
 import { loadConfigOrExit } from "./config/load-config.js";
 import { loadEnvFileIfExists } from "./config/load-env-file.js";
 
 const migrationsConfigSchema = z.object({
+  // Only to choose JSON or pretty logs, like the server.
+  NODE_ENV: configSchema.shape.NODE_ENV,
   DATABASE_URL: postgresUrl,
   MIGRATIONS_DATABASE_URL: postgresUrl.optional(),
 });
 
 loadEnvFileIfExists(".env");
-const config = loadConfigOrExit(process.env, migrationsConfigSchema);
+const config = loadConfigOrExit(process.env, {
+  schema: migrationsConfigSchema,
+});
 await runMigrations({
   databaseUrl: config.MIGRATIONS_DATABASE_URL ?? config.DATABASE_URL,
+  logger: createLogger({ pretty: isPrettyLogging(config.NODE_ENV) }),
 });

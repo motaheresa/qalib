@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
 
-import { Logger } from "@nestjs/common";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
+import type { Logger } from "pino";
 
 /**
  * Key for pg_advisory_lock. Arbitrary, but fixed: every Qalib process must use
@@ -27,9 +27,12 @@ export interface RunMigrationsOptions {
   /** Tests point these at fixtures; the app uses the defaults. */
   migrationsFolder?: string;
   migrationsSchema?: string;
+  /**
+   * Runs before Nest starts, so it gets a Pino logger built with the app's
+   * setup (createLogger): JSON in production, like every other line.
+   */
+  logger: Logger;
 }
-
-const logger = new Logger("Migrations");
 
 /**
  * Applies pending migrations on a single connection of its own (never the app
@@ -40,6 +43,7 @@ const logger = new Logger("Migrations");
 export async function runMigrations(
   options: RunMigrationsOptions,
 ): Promise<void> {
+  const logger = options.logger.child({ context: "Migrations" });
   const client = new pg.Client({
     connectionString: options.databaseUrl,
     // Visible in pg_stat_activity while migrations run.
@@ -49,14 +53,14 @@ export async function runMigrations(
   try {
     await client.query("SELECT pg_advisory_lock($1)", [MIGRATIONS_LOCK_KEY]);
     try {
-      logger.log("Applying database migrations");
+      logger.info("Applying database migrations");
       await migrate(drizzle({ client }), {
         migrationsFolder: options.migrationsFolder ?? DEFAULT_MIGRATIONS_FOLDER,
         ...(options.migrationsSchema !== undefined && {
           migrationsSchema: options.migrationsSchema,
         }),
       });
-      logger.log("Database migrations are up to date");
+      logger.info("Database migrations are up to date");
     } finally {
       await client.query("SELECT pg_advisory_unlock($1)", [
         MIGRATIONS_LOCK_KEY,

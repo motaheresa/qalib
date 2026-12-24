@@ -7,6 +7,8 @@ import {
   MIGRATIONS_APPLICATION_NAME,
   runMigrations,
 } from "../src/common/database/run-migrations.js";
+import { createLogger } from "../src/common/logging/pino-options.js";
+import { MemoryLogs } from "./support/create-test-app.js";
 import { requireTestDatabaseUrl } from "./support/test-database.js";
 
 const databaseUrl = requireTestDatabaseUrl();
@@ -35,8 +37,13 @@ async function dropTestSchemas(): Promise<void> {
   );
 }
 
-function run(): Promise<void> {
-  return runMigrations({ databaseUrl, migrationsFolder, migrationsSchema });
+function run(logs = new MemoryLogs()): Promise<void> {
+  return runMigrations({
+    databaseUrl,
+    migrationsFolder,
+    migrationsSchema,
+    logger: createLogger({ pretty: false, destination: logs }),
+  });
 }
 
 async function appliedMigrations(): Promise<number> {
@@ -66,6 +73,26 @@ describe("migration runner", () => {
     await run();
 
     expect(await appliedMigrations()).toBe(1);
+  });
+
+  it("logs through Pino as JSON lines, with the Migrations context", async () => {
+    const logs = new MemoryLogs();
+
+    await run(logs);
+
+    // lines() parses every line as JSON: a plain-text line would throw.
+    expect(logs.lines()).toEqual([
+      expect.objectContaining({
+        level: 30,
+        context: "Migrations",
+        msg: "Applying database migrations",
+      }),
+      expect.objectContaining({
+        level: 30,
+        context: "Migrations",
+        msg: "Database migrations are up to date",
+      }),
+    ]);
   });
 
   it("uses a connection of its own and closes it afterwards", async () => {
