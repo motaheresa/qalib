@@ -82,11 +82,10 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       // Unexpected (a bug): log it and report it.
       this.logger.error(exception);
       captureUnexpectedError(exception, requestId);
-    } else if (problem.status >= 500) {
-      // A deliberate 5xx (e.g. SERVICE_UNAVAILABLE while the database is
-      // down): a warning, not a report; readiness probes would flood Sentry.
-      this.logger.warn(`${problem.code}: ${problem.detail ?? problem.title}`);
     }
+    // A deliberate 5xx (e.g. SERVICE_UNAVAILABLE) is neither logged nor
+    // reported here: whoever throws it logs it once, with the real cause
+    // (readiness probes would otherwise flood Sentry and the logs).
     const body: ProblemDetails = {
       type: "about:blank",
       ...problem,

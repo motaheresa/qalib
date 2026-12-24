@@ -43,7 +43,14 @@ export interface TestAppOptions {
   databaseUrl?: string;
 }
 
-/** The real AppModule (logger, filter, guard) plus the test-only routes. */
+/**
+ * The real AppModule (logger, filter, guard) plus the test-only routes.
+ *
+ * Reading logs: nestjs-pino keeps one root logger per process, built from the
+ * first app's settings. Only the first app created in a test file writes to
+ * its `logs`; a test that reads logs must be the only app in its file
+ * (Vitest runs each file in its own worker).
+ */
 export async function createTestApp(
   options: TestAppOptions = {},
 ): Promise<TestApp> {
