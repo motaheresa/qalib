@@ -75,11 +75,9 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 
    All of them must pass before you open a PR. `pnpm format` fixes formatting.
 
-6. **Run the server.** The server runs one process per role (`web` and `worker`). From `apps/server`:
-   - `pnpm dev` builds once, then runs a watch build plus both roles, with prefixed output.
-   - `pnpm dev:web` or `pnpm dev:worker` runs a single role.
-
-   Both read the same `.env`. The `ROLE` set by the script wins over `.env`.
+6. **Run the apps.** `pnpm dev` at the repo root runs everything: the server's two roles and the web app.
+   - The server runs one process per role (`web` and `worker`) on <http://localhost:3000>. From `apps/server`, `pnpm dev` runs both, and `pnpm dev:web` or `pnpm dev:worker` runs a single role. Both read the same `.env`; the `ROLE` set by the script wins over `.env`.
+   - The web app runs on <http://localhost:3001>, for example <http://localhost:3001/ar/status>. It needs no env file: `API_INTERNAL_URL` defaults to the server at `http://127.0.0.1:3000`. To change it, copy `apps/web/.env.example` to `apps/web/.env.local`. In dev, the web app also forwards `/api` to the server, the way nginx does in production.
 
 ## Module boundaries
 
@@ -120,12 +118,65 @@ The rules:
 - `src/common` never imports from `src/modules` (`common-not-to-modules`).
 - `main.ts` statically imports only the env loader and telemetry (`main-imports-only-bootstrap`).
 - `packages/contracts` imports no Node built-ins and no `@nestjs/*`, because the browser uses it too (`contracts-no-node-builtins`, `contracts-no-nestjs`).
+- In the web app, each feature in `apps/web/src/features/<name>/` has an `index.ts` too. Other code imports a feature only from `@/features/<name>` (`feature-public-api`, and `outside-features-use-index` for routes and `src/i18n`). `src/shared` never imports `src/features` (`shared-not-to-features`).
 
-A failing rule prints its name, the import that broke it, and what to do instead. Each rule has a failing and a passing example in `apps/server/test/fixtures/architecture/`. If you change a rule, update its fixtures. To see how the server's modules depend on each other, print a Mermaid graph (GitHub renders it in a PR or issue):
+A failing rule prints its name, the import that broke it, and what to do instead. Each rule has a failing and a passing example in `packages/config/test/fixtures/architecture/`. If you change a rule, update its fixtures. To see how the server's modules depend on each other, print a Mermaid graph (GitHub renders it in a PR or issue):
 
 ```sh
 pnpm --filter @qalib/server deps:graph
 ```
+
+## Web app
+
+The web app (`apps/web`) is Next.js, and only UI: its data comes from the Nest API. Arabic is a first-class language, so every page works in Arabic (right to left) and English (left to right). Every route has a locale prefix, `/ar/...` or `/en/...`. A path without one redirects: to the language the user picked (a cookie), else the browser's language, else English.
+
+### Adding a translation
+
+Each feature keeps its texts in `src/features/<name>/messages/en.json` and `ar.json`, under the feature's namespace (for example `SystemStatus`).
+
+1. Add the key to **both** files. If it's missing from one of them, `pnpm typecheck` fails, and so does a typo in a key you use.
+2. Use it with `useTranslations("<Namespace>")` in a component, or `await getTranslations("<Namespace>")` in an async server component.
+3. Messages use the ICU format. Counts need `plural`, because Arabic has six plural forms:
+
+   ```json
+   "files": "{count, plural, zero {لا ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}"
+   ```
+
+A new feature adds its messages to `src/i18n/messages.ts`.
+
+### Right to left
+
+Use logical Tailwind classes, which flip with the text direction. Lint fails on physical ones (`qalib/no-physical-tailwind-classes`), and `pnpm --filter @qalib/web exec eslint --fix .` rewrites them:
+
+| Physical (fails)                         | Logical (use)                            |
+| ---------------------------------------- | ---------------------------------------- |
+| `ml-2`, `mr-2`, `pl-4`, `pr-4`           | `ms-2`, `me-2`, `ps-4`, `pe-4`           |
+| `left-0`, `right-0`                      | `inset-s-0`, `inset-e-0`                 |
+| `text-left`, `text-right`                | `text-start`, `text-end`                 |
+| `rounded-l-md`, `rounded-tr`, `border-l` | `rounded-s-md`, `rounded-se`, `border-s` |
+| `float-left`, `scroll-ml-4`              | `float-start`, `scroll-ms-4`             |
+
+```tsx
+// Bad: the icon's gap is on the wrong side in Arabic
+<CheckIcon className="mr-2" />
+
+// Good
+<CheckIcon className="me-2" />
+```
+
+The rule checks `className` and class helpers (`cn`, `clsx`, `cva`). It can't see a class built in a variable elsewhere, so check those in review. New shadcn/ui components (`pnpm dlx shadcn@<version> add <name>` in `apps/web`) land in `src/shared/ui/atoms` and already use logical classes (`rtl: true` in `components.json`).
+
+### End-to-end tests
+
+Playwright starts the server and the web app from their builds, then tests them in Chromium. From the repo root:
+
+```sh
+pnpm build
+pnpm --filter @qalib/web exec playwright install chromium   # once
+pnpm --filter @qalib/web test:e2e
+```
+
+The server needs `DATABASE_URL` in `apps/server/.env` with migrations applied (`pnpm --filter @qalib/server db:migrate`). If a server or the web app is already running on its port, Playwright reuses it.
 
 ## CI
 
@@ -136,6 +187,7 @@ Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.g
 | `quality` | `pnpm format:check`, `pnpm lint` (ESLint and the [module boundaries](#module-boundaries)), `pnpm typecheck`                                                                                     |
 | `test`    | `pnpm test` against a Postgres 17 container. The superuser only creates a normal role (not a superuser, no `CREATEDB` or `CREATEROLE`) and a test database it owns. The tests run as that role. |
 | `build`   | `pnpm build` for every package and app                                                                                                                                                          |
+| `e2e`     | Builds everything, runs migrations, then Playwright against the server and the web app, with the same Postgres setup as `test`. The report and traces are uploaded only when it fails.          |
 | `ci`      | The gate: passes only if every job above succeeded                                                                                                                                              |
 
 `ci` is the only required check on `main`. When you add a job to the workflow, add it to the `needs` list of `ci` too, or the gate won't wait for it.
