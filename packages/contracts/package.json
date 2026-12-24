@@ -14,11 +14,12 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . && depcruise --config node_modules/@qalib/config/dependency-cruiser.mjs --output-type err-long packages/contracts/src",
     "test": "echo no tests yet"
   },
   "devDependencies": {
     "@qalib/config": "workspace:*",
+    "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
     "typescript": "6.0.3"
   }
