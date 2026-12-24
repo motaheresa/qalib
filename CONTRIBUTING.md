@@ -52,17 +52,34 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 
    This works in bash and PowerShell. In cmd, use `copy apps\server\.env.example apps\server\.env`. The example sets `NODE_ENV=development`. Without a `.env`, the server runs with its defaults, which include `NODE_ENV=production`.
 
-4. **Install and check.** From the repo root:
+4. **PostgreSQL.** Install PostgreSQL and create these yourself (with pgAdmin or `psql`). The project has no script that creates databases or users.
+   - **A development database**, e.g. `qalib_dev`. Its URL goes in `DATABASE_URL`.
+   - **A test database**, e.g. `qalib_test`, used only by the tests. Its URL goes in `TEST_DATABASE_URL`. The tests create and drop their own schemas there, so never point it at a database whose data you need. Without it, `pnpm test` stops with an error.
+   - **Users.** The simplest setup is one user that owns both databases. That user can do everything the app and the migrations need.
+   - **Optional: separate users**, closer to production:
+     - **A DDL user** for migrations (`MIGRATIONS_DATABASE_URL`). It needs to connect to the database and to create schemas in it (the migration runner keeps its records in a `drizzle` schema), and to create and change tables in the app's schemas. Making it the owner of the database is the simplest way to give it all of that.
+     - **A DML user** for the app (`DATABASE_URL`). It needs to connect, to use the app's schemas, and to read, insert, update and delete rows in their tables, and to use their sequences. It must not be able to create or change tables. Set default privileges for the DDL user, so tables it creates later are granted to the DML user automatically.
+
+   `docs/database.md` explains the connection settings, how many connections to allow, and SSL.
+
+5. **Install and check.** From the repo root:
 
    ```sh
    pnpm install
    pnpm build
    pnpm lint
    pnpm typecheck
+   pnpm test
    pnpm format:check
    ```
 
    All of them must pass before you open a PR. `pnpm format` fixes formatting.
+
+6. **Run the server.** The server runs one process per role (`web` and `worker`). From `apps/server`:
+   - `pnpm dev` builds once, then runs a watch build plus both roles, with prefixed output.
+   - `pnpm dev:web` or `pnpm dev:worker` runs a single role.
+
+   Both read the same `.env`. The `ROLE` set by the script wins over `.env`.
 
 ## Outside contributors
 
