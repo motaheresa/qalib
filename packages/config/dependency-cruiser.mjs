@@ -29,7 +29,12 @@ const config = {
       from: { path: `${MODULES}([^/]+)/` },
       to: {
         path: `${MODULES}[^/]+/`,
-        pathNot: [`${MODULES}$1/`, `${MODULES}[^/]+/index\\.ts$`],
+        pathNot: [
+          `${MODULES}$1/`,
+          `${MODULES}[^/]+/index\\.ts$`,
+          // Reported by module-tables-private, with its own message.
+          "\\.schema\\.ts$",
+        ],
       },
     },
     {
