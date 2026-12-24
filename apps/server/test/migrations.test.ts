@@ -1,15 +1,19 @@
 import { fileURLToPath } from "node:url";
 
 import pg from "pg";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   MIGRATIONS_APPLICATION_NAME,
   runMigrations,
+  runMigrationsOrExit,
 } from "../src/common/database/run-migrations.js";
 import { createLogger } from "../src/common/logging/pino-options.js";
 import { MemoryLogs } from "./support/create-test-app.js";
-import { requireTestDatabaseUrl } from "./support/test-database.js";
+import {
+  requireTestDatabaseUrl,
+  UNREACHABLE_DATABASE_URL,
+} from "./support/test-database.js";
 
 const databaseUrl = requireTestDatabaseUrl();
 const migrationsFolder = fileURLToPath(
@@ -104,4 +108,68 @@ describe("migration runner", () => {
     );
     expect(open[0]?.count).toBe(0);
   });
+});
+
+/** The test database with a wrong password ("%40" is an encoded "@"). */
+const WRONG_PASSWORD = "wrong-Pa55%40word";
+function withWrongPassword(url: string): string {
+  const parsed = new URL(url);
+  parsed.password = WRONG_PASSWORD;
+  return parsed.toString();
+}
+
+describe("migration failure at startup", () => {
+  it.each([
+    ["an unreachable database", UNREACHABLE_DATABASE_URL, /ECONNREFUSED/],
+    [
+      "a wrong password",
+      withWrongPassword(databaseUrl),
+      /password authentication failed/,
+    ],
+  ])(
+    "with %s: one fatal JSON line (context Migrations), no secrets, exit 1",
+    async (_label, url, cause) => {
+      const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+        throw new Error("process.exit called");
+      });
+      const logs = new MemoryLogs();
+      try {
+        await expect(
+          runMigrationsOrExit({
+            databaseUrl: url,
+            migrationsFolder,
+            migrationsSchema,
+            logger: createLogger({ pretty: false, destination: logs }),
+          }),
+        ).rejects.toThrow("process.exit called");
+        expect(exit).toHaveBeenCalledWith(1);
+      } finally {
+        // Also clears the recorded calls: assert on them before this.
+        exit.mockRestore();
+      }
+
+      const lines = logs.lines(); // parses every line as JSON
+      expect(lines).toHaveLength(1);
+      const [line] = lines;
+      expect(line).toMatchObject({
+        level: 60, // fatal
+        context: "Migrations",
+        msg: "Database migrations failed",
+      });
+      const err = line?.err as {
+        type?: string;
+        message?: string;
+        stack?: string;
+      };
+      expect(err.type).not.toBe("Object"); // still the driver's error type
+      expect(err.message).toMatch(cause);
+      expect(err.stack).toBeDefined();
+
+      const text = logs.text();
+      expect(text).not.toContain(url);
+      const password = new URL(url).password;
+      expect(text).not.toContain(password);
+      expect(text).not.toContain(decodeURIComponent(password));
+    },
+  );
 });

@@ -3,7 +3,7 @@
 // server's config.
 import { z } from "zod";
 
-import { runMigrations } from "./common/database/run-migrations.js";
+import { runMigrationsOrExit } from "./common/database/run-migrations.js";
 import {
   createLogger,
   isPrettyLogging,
@@ -23,7 +23,7 @@ loadEnvFileIfExists(".env");
 const config = loadConfigOrExit(process.env, {
   schema: migrationsConfigSchema,
 });
-await runMigrations({
+await runMigrationsOrExit({
   databaseUrl: config.MIGRATIONS_DATABASE_URL ?? config.DATABASE_URL,
   logger: createLogger({ pretty: isPrettyLogging(config.NODE_ENV) }),
 });

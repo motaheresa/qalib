@@ -5,6 +5,11 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import type { Logger } from "pino";
 
+import {
+  connectionUrlSecrets,
+  withoutSecrets,
+} from "../logging/redact-secrets.js";
+
 /**
  * Key for pg_advisory_lock. Arbitrary, but fixed: every Qalib process must use
  * the same one, so web and worker starting together take turns.
@@ -68,5 +73,29 @@ export async function runMigrations(
     }
   } finally {
     await client.end();
+  }
+}
+
+/**
+ * Runs the migrations, or logs the failure and exits with code 1: one Pino
+ * line at level fatal, with the error as `err` and context "Migrations", like
+ * every other log line (instead of Node's plain-text stack trace). The
+ * connection URL and its password are censored from the error. Used at server
+ * startup and by `pnpm db:migrate`.
+ */
+export async function runMigrationsOrExit(
+  options: RunMigrationsOptions,
+): Promise<void> {
+  try {
+    await runMigrations(options);
+  } catch (error: unknown) {
+    options.logger.fatal(
+      {
+        context: "Migrations",
+        err: withoutSecrets(error, connectionUrlSecrets(options.databaseUrl)),
+      },
+      "Database migrations failed",
+    );
+    process.exit(1);
   }
 }

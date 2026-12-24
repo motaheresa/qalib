@@ -1,7 +1,7 @@
 import "reflect-metadata";
 
 import { bootstrap, registerShutdownHandlers } from "./bootstrap.js";
-import { runMigrations } from "./common/database/run-migrations.js";
+import { runMigrationsOrExit } from "./common/database/run-migrations.js";
 import {
   createLogger,
   isPrettyLogging,
@@ -14,7 +14,7 @@ const config = loadConfigOrExit(process.env);
 initSentry(config);
 if (config.RUN_MIGRATIONS) {
   // Both roles may do this at the same time: the runner's lock serialises them.
-  await runMigrations({
+  await runMigrationsOrExit({
     databaseUrl: config.MIGRATIONS_DATABASE_URL ?? config.DATABASE_URL,
     // Nest (and its Pino logger) isn't up yet: same setup, built directly.
     logger: createLogger({ pretty: isPrettyLogging(config.NODE_ENV) }),
