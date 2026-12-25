@@ -6,7 +6,7 @@ Rules for anyone (human or coding agent) working on this repo.
 
 - Open-source (AGPL-3.0-only) service that turns templates into images and PDFs through a REST API and a visual editor.
 - One codebase runs both self-hosted and as a public multi-tenant SaaS. The only difference is config and env.
-- No Docker.
+- Docker for distribution, deploy and dev; the code must not depend on it, and the non-Docker path stays supported.
 - Arabic/RTL is a first-class language.
 
 ## Stack

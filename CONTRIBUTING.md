@@ -52,7 +52,16 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 
    This works in bash and PowerShell. In cmd, use `copy apps\server\.env.example apps\server\.env`. The example sets `NODE_ENV=development`. Without a `.env`, the server runs with its defaults, which include `NODE_ENV=production`.
 
-4. **PostgreSQL.** Install PostgreSQL and create these yourself (with pgAdmin or `psql`). The project has no script that creates databases or users.
+4. **PostgreSQL 17.** Use a local install, or the dev compose file, which runs only Postgres in Docker:
+
+   ```sh
+   cp .env.example .env          # set QALIB_DEV_POSTGRES_PASSWORD
+   docker compose -f compose.dev.yaml up -d
+   ```
+
+   It listens on `127.0.0.1:5433` (`QALIB_DEV_POSTGRES_PORT` to change it), so it doesn't clash with a local Postgres on 5432, and keeps its data in a named volume. Connect pgAdmin to `localhost:5433` as `postgres` with that password. The apps still run on your machine with `pnpm dev`; only their URLs change, e.g. `postgres://<user>:<password>@localhost:5433/qalib_dev`.
+
+   Either way, create these yourself (with pgAdmin or `psql`). The project has no script that creates them for development. (The Postgres image can also create one user and database on the first start of an empty volume, from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`; that user is a superuser, so prefer creating a normal one.)
    - **A development database**, e.g. `qalib_dev`. Its URL goes in `DATABASE_URL`.
    - **A test database**, e.g. `qalib_test`, used only by the tests. Its URL goes in `TEST_DATABASE_URL`. The tests create and drop their own schemas there, so never point it at a database whose data you need. Without it, `pnpm test` stops with an error.
    - **Users.** The simplest setup is one user that owns both databases. That user can do everything the app and the migrations need.
@@ -188,13 +197,14 @@ The server needs `DATABASE_URL` in `apps/server/.env` with migrations applied (`
 
 Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It has these jobs:
 
-| Job       | What it checks                                                                                                                                                                                  |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quality` | `pnpm format:check`, `pnpm lint` (ESLint and the [module boundaries](#module-boundaries)), `pnpm typecheck`                                                                                     |
-| `test`    | `pnpm test` against a Postgres 17 container. The superuser only creates a normal role (not a superuser, no `CREATEDB` or `CREATEROLE`) and a test database it owns. The tests run as that role. |
-| `build`   | `pnpm build` for every package and app                                                                                                                                                          |
-| `e2e`     | Builds everything, runs migrations, then Playwright against the server and the web app, with the same Postgres setup as `test`. The report and traces are uploaded only when it fails.          |
-| `ci`      | The gate: passes only if every job above succeeded                                                                                                                                              |
+| Job       | What it checks                                                                                                                                                                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quality` | `pnpm format:check`, `pnpm lint` (ESLint and the [module boundaries](#module-boundaries)), `pnpm typecheck`                                                                                                                                                                         |
+| `test`    | `pnpm test` against a Postgres 17 container. The superuser only creates a normal role (not a superuser, no `CREATEDB` or `CREATEROLE`) and a test database it owns. The tests run as that role.                                                                                     |
+| `build`   | `pnpm build` for every package and app                                                                                                                                                                                                                                              |
+| `e2e`     | Builds everything, runs migrations, then Playwright against the server and the web app, with the same Postgres setup as `test`. The report and traces are uploaded only when it fails.                                                                                              |
+| `docker`  | Builds both images and starts the self-hosting compose with throwaway passwords. Checks that the server refuses to start before the migrations, then runs them, waits for the healthchecks, and checks the stack (readiness, the status page, non-root users, no dev dependencies). |
+| `ci`      | The gate: passes only if every job above succeeded                                                                                                                                                                                                                                  |
 
 `ci` is the only required check on `main`. When you add a job to the workflow, add it to the `needs` list of `ci` too, or the gate won't wait for it.
 
