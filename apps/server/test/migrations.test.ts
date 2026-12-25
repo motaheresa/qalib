@@ -15,7 +15,7 @@ import {
   runMigrationsOrExit,
   UNLOGGABLE_MIGRATION_ERROR,
 } from "../src/common/database/run-migrations.js";
-import { createLogger } from "../src/common/logging/pino-options.js";
+import { createLogger } from "@qalib/observability/logger";
 import { MemoryLogs } from "./support/create-test-app.js";
 import {
   requireTestDatabaseUrl,

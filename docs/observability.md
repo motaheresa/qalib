@@ -1,6 +1,6 @@
 # Observability
 
-The Qalib server can send **traces and metrics** with OpenTelemetry and report **unexpected errors** to Sentry. Both are **off by default**: with none of the variables below set, nothing is started and nothing leaves the server. Set them in `apps/server/.env` or in the process environment.
+The Qalib server and the web app can send **traces and metrics** with OpenTelemetry and report **unexpected errors** to Sentry. Both are **off by default**: with none of the variables below set, nothing is started and nothing leaves the process. Set them in the process environment, or in `apps/server/.env` and `apps/web/.env.local`. Both apps share the same logging and OpenTelemetry setup (`packages/observability`). The web app is covered in [its own section](#the-web-app).
 
 ## Environment variables
 
@@ -90,6 +90,36 @@ What gets reported:
 - **What it never carries**: user data, cookies, request headers, request bodies or query strings.
 
 Sentry does not trace anything: tracing is OpenTelemetry's job.
+
+## The web app
+
+The web app (Next.js) has the same three parts, with the same rules. Its settings go in `apps/web/.env.local` (or the web container's environment).
+
+### Logs and the request id
+
+- The Next server logs JSON lines through the same Pino setup: secrets redacted, pretty only when `NODE_ENV` is exactly `development`. Next's own lines (startup, compile) stay as Next writes them.
+- A bad web config is one fatal line, then exit 1, like the server.
+- Every page request gets an `X-Request-Id`: the web app keeps a safe incoming one (letters, digits, `_` and `-`, up to 64) or makes a new one, and returns it in the response. Server components send it to the API, which keeps it. So **one id follows a request through the web app and the API**: each API call is one web log line (`"msg":"API call"`, with `path`, `status`, `duration_ms`) carrying the same `request_id` as the API's lines.
+
+### OpenTelemetry
+
+The same `OTEL_*` variables as the server turn it on, on the Next server only (not in the browser). Every trace and metric carries `service.name=qalib-web` (`OTEL_SERVICE_NAME` overrides it), `service.version`, `deployment.environment.name` and a `service.instance.id` per process. There is no `qalib.role`: the service name already tells the web app apart. Next adds its own spans for rendering and routing.
+
+### Sentry
+
+Two DSNs, because the browser can only read values built into its code:
+
+| Variable                 | Read when  | Effect                                                                                          |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------------- |
+| `SENTRY_DSN`             | at runtime | Reports unexpected errors on the Next server (rendering, route handlers).                       |
+| `NEXT_PUBLIC_SENTRY_DSN` | at build   | Reports unexpected errors in the browser. Built into the browser code, so set it for the build. |
+
+The DSN is not a secret: Sentry designs browser DSNs to be public. Use a separate project for the web app (for example `qalib-web`).
+
+- **Error monitoring only**: no tracing, session replay, logs or profiling, and no trace headers on requests. The release is `qalib-web@<version>`.
+- **Never collected**: user data, cookies, request headers, bodies or query strings.
+- **API errors are not reported again**: the web app shows them on the page, and the API already reports its own unexpected errors.
+- **Browser stack traces are minified**: source maps are not uploaded yet.
 
 ## Notes
 

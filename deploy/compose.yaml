@@ -83,6 +83,9 @@ services:
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
+      args:
+        # Browser error monitoring, built into the image. Empty: off.
+        NEXT_PUBLIC_SENTRY_DSN: ${QALIB_WEB_PUBLIC_SENTRY_DSN:-}
     environment:
       # Server components reach the API directly on the compose network.
       API_INTERNAL_URL: http://server:3000

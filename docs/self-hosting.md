@@ -63,7 +63,21 @@ The old containers keep running while the migrations run. Breaking schema change
 
 ### Other settings
 
-The server reads its settings from environment variables, listed in [`apps/server/.env.example`](../apps/server/.env.example), for example `SENTRY_DSN` or the database pool size. To set one, add it under `x-server.environment` in `compose.yaml`, so both the server and the worker get it. The web app's settings are in [`apps/web/.env.example`](../apps/web/.env.example).
+The server reads its settings from environment variables, listed in [`apps/server/.env.example`](../apps/server/.env.example), for example `SENTRY_DSN` or the database pool size. To set one, add it under `x-server.environment` in `compose.yaml`, so both the server and the worker get it. The web app's settings are in [`apps/web/.env.example`](../apps/web/.env.example); add them under the `web` service's `environment`.
+
+### Error monitoring for the web app
+
+The web app reports errors from two places (see [Observability](observability.md#sentry)):
+
+- **The Next server**: add `SENTRY_DSN` under the `web` service's `environment` in `compose.yaml`.
+- **The browser**: its DSN is built into the browser code, so it's set when the image is built. Set `QALIB_WEB_PUBLIC_SENTRY_DSN` in `.env`, then rebuild the web image:
+
+  ```sh
+  docker compose build web
+  docker compose up -d --wait web
+  ```
+
+  Without Compose: `docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_SENTRY_DSN=<your DSN> .` from the repo root. Images built without it, like the ones we publish, have browser error reporting off.
 
 ## Without Docker
 
@@ -131,6 +145,8 @@ You need Node.js (the version in [`.nvmrc`](../.nvmrc)), pnpm (the version in `p
    Keep the passwords out of the repository: read them from the environment, or from a file only the service user can read. The server listens on `127.0.0.1:3000` by default.
 
 To upgrade: pull, build, migrate, copy the static files again, then `pm2 reload all`.
+
+For browser error monitoring, set `NEXT_PUBLIC_SENTRY_DSN` in the environment of `pnpm build`: it is built into the browser code. `SENTRY_DSN` (Next server errors) goes in the `qalib-web` process's `env`.
 
 ## Reverse proxy
 

@@ -16,8 +16,9 @@ export function isPrettyLogging(nodeEnv: string | undefined): boolean {
 }
 
 /**
- * The one Pino setup, shared by the app (through nestjs-pino) and by the logs
- * written before Nest starts (config errors, migrations).
+ * The one Pino setup for every Qalib process: the server (through nestjs-pino,
+ * and before Nest starts), and the web app's Next server. JSON with secrets
+ * redacted; pretty only in development.
  */
 export function buildPinoOptions(pretty: boolean): LoggerOptions {
   return {
@@ -34,9 +35,11 @@ export interface CreateLoggerOptions {
   destination?: DestinationStream;
 }
 
-/** A Pino logger with the app's setup, for code that runs before Nest. */
+/** A Pino logger with the shared setup. */
 export function createLogger(options: CreateLoggerOptions): Logger {
   return options.destination === undefined
     ? pino(buildPinoOptions(options.pretty))
     : pino(buildPinoOptions(false), options.destination);
 }
+
+export { buildRedactPaths } from "./redact-paths.js";

@@ -1,10 +1,7 @@
 import type { DestinationStream } from "pino";
 import type { z } from "zod";
 
-import {
-  createLogger,
-  isPrettyLogging,
-} from "../common/logging/pino-options.js";
+import { createLogger, isPrettyLogging } from "@qalib/observability/logger";
 import { type AppConfig, configSchema } from "./config.schema.js";
 
 export type Env = Record<string, string | undefined>;
