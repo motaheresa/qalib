@@ -4,13 +4,16 @@ node_modules/
 # Build output
 dist/
 .next/
+next-env.d.ts
 *.tsbuildinfo
 
 # Turborepo cache
 .turbo/
 
-# Test coverage
+# Test coverage and reports
 coverage/
+playwright-report/
+test-results/
 
 # Logs
 *.log

@@ -1,0 +1,13 @@
+{
+  "appName": "قالب",
+  "home": {
+    "title": "قالب",
+    "description": "حوّل القوالب إلى صور وملفات PDF.",
+    "statusLink": "حالة النظام"
+  },
+  "localeSwitcher": {
+    "label": "اللغة",
+    "en": "English",
+    "ar": "العربية"
+  }
+}

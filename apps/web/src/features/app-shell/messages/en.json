@@ -1,0 +1,13 @@
+{
+  "appName": "Qalib",
+  "home": {
+    "title": "Qalib",
+    "description": "Turn templates into images and PDFs.",
+    "statusLink": "System status"
+  },
+  "localeSwitcher": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية"
+  }
+}

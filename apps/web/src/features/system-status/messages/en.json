@@ -1,0 +1,17 @@
+{
+  "title": "System status",
+  "description": "Whether the API can serve requests right now.",
+  "database": "Database",
+  "api": "API",
+  "badge": {
+    "ready": "Connected",
+    "problem": "Unavailable",
+    "unreachable": "Unreachable"
+  },
+  "detail": {
+    "ready": "The API is up and the database answers.",
+    "problem": "{code, select, SERVICE_UNAVAILABLE {The database is not reachable. The API can't serve requests until it is back.} other {The API reported a problem ({code}).}}",
+    "unreachable": "The web app can't reach the API."
+  },
+  "requestId": "Request ID: {id}"
+}

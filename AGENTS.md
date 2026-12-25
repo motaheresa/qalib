@@ -31,12 +31,15 @@ apps/
     common/*                  cross-cutting infrastructure (request context,
                               logging, errors, validation, auth guard)
   web/src/
-    app/                      Next.js App Router
-    features/
-    shared/ui/
-      atoms/
-      molecules/
-      organisms/
+    app/[locale]/             Next.js App Router (routes and layouts)
+    features/<name>/          components, hooks, api, messages, index.ts
+    i18n/                     next-intl routing, navigation, messages
+    shared/                   used by every feature, never imports features
+      ui/atoms/               shadcn/ui primitives
+      ui/molecules/
+      ui/organisms/
+      api/                    the typed API client
+    proxy.ts                  locale routing (Next 16 request proxy)
 packages/
   template/
   contracts/
@@ -68,6 +71,16 @@ Checked by dependency-cruiser in `pnpm lint` (rules in `packages/config/dependen
 - Tables are private: never import another module's `*.schema.ts`, and never query another module's tables with raw SQL (review). Use that module's service.
 - No dependency cycles between modules.
 - `src/common` never imports from `src/modules`. `main.ts` imports only the env loader and telemetry. `packages/contracts` imports no Node built-ins and no `@nestjs/*`.
+- Web: each feature in `apps/web/src/features/<name>/` has an `index.ts`, its public API. Other code imports a feature only from `@/features/<name>`, never from a file inside it. `src/shared` never imports `src/features`.
+
+## Web: i18n and RTL
+
+- Every route has a locale prefix (`/en`, `/ar`). Link and redirect with `@/i18n/navigation`, not `next/link`, so the prefix stays.
+- No hard-coded user-visible text. Each feature keeps its messages in `messages/en.json` and `messages/ar.json`. Add every key to both: typecheck fails on a missing or wrong key.
+- Messages are ICU. Use `plural` for counts (Arabic has six forms: zero, one, two, few, many, other) and `select` for codes.
+- `<html lang dir>` comes from the locale. Never set the direction by hand.
+- Logical Tailwind classes only: `ms-`/`me-`, `ps-`/`pe-`, `inset-s-`/`inset-e-`, `text-start`/`text-end`, `rounded-s`/`rounded-e`, `border-s`/`border-e`. Lint (`qalib/no-physical-tailwind-classes`) fails on physical ones and fixes them.
+- Data comes only from the Nest API: server components use `serverApi` (server-only), client components use `browserApi` (`/api`). Nothing secret goes in `NEXT_PUBLIC_*`.
 
 ## Conventions
 

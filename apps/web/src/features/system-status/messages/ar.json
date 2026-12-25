@@ -1,0 +1,17 @@
+{
+  "title": "حالة النظام",
+  "description": "هل يستطيع الـ API خدمة الطلبات الآن.",
+  "database": "قاعدة البيانات",
+  "api": "الـ API",
+  "badge": {
+    "ready": "متصلة",
+    "problem": "غير متاحة",
+    "unreachable": "لا يمكن الوصول"
+  },
+  "detail": {
+    "ready": "الـ API يعمل وقاعدة البيانات تستجيب.",
+    "problem": "{code, select, SERVICE_UNAVAILABLE {لا يمكن الوصول إلى قاعدة البيانات. لن يستطيع الـ API خدمة الطلبات حتى تعود.} other {أبلغ الـ API عن مشكلة ({code}).}}",
+    "unreachable": "لا يستطيع تطبيق الويب الوصول إلى الـ API."
+  },
+  "requestId": "رقم الطلب: {id}"
+}
