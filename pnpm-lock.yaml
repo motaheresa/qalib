@@ -321,6 +321,9 @@ importers:
       '@qalib/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@qalib/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -385,6 +388,9 @@ importers:
       eslint-plugin-react-hooks:
         specifier: 7.1.1
         version: 7.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)
+      pino-pretty:
+        specifier: 13.2.0
+        version: 13.2.0
       shadcn:
         specifier: 4.24.1
         version: 4.24.1(supports-color@11.0.0)
