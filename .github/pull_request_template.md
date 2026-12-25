@@ -23,4 +23,5 @@ QAL-<n>
 - [ ] CI green
 - [ ] Tests added or updated
 - [ ] Docs / decisions updated if needed
+- [ ] ADR added, or no architectural decision in this PR
 - [ ] PR description matches the final code

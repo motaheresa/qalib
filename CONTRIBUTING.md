@@ -32,6 +32,15 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 - No direct pushes. Every change goes through a pull request.
 - No force pushes, and the branch can't be deleted.
 
+## Architecture decisions
+
+Decisions about how Qalib is built (the stack, the process model, boundaries, how errors or migrations work, …) are recorded as ADRs in [`docs/adr/`](docs/adr/README.md), which explains the rules and lists them all.
+
+- **When**: your change makes such a decision, or changes one. Most changes don't: a feature that follows the existing decisions needs no ADR.
+- **How**: copy [`docs/adr/template.md`](docs/adr/template.md) to the next number (`docs/adr/NNNN-kebab-title.md`), fill it in, and add its row to the index in `docs/adr/README.md`. A test checks that the index matches the files.
+- **Changing a decision**: write a new ADR, and set the old one's status to `Superseded by NNNN`. A merged ADR is otherwise never edited.
+- The ADR goes in the same PR as the change, and the PR template has a checkbox for it.
+
 ## Local setup
 
 1. **Node.** Use the version in [`.nvmrc`](.nvmrc):
@@ -52,16 +61,7 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 
    This works in bash and PowerShell. In cmd, use `copy apps\server\.env.example apps\server\.env`. The example sets `NODE_ENV=development`. Without a `.env`, the server runs with its defaults, which include `NODE_ENV=production`.
 
-4. **PostgreSQL 17.** Use a local install, or the dev compose file, which runs only Postgres in Docker:
-
-   ```sh
-   cp .env.example .env          # set QALIB_DEV_POSTGRES_PASSWORD
-   docker compose -f compose.dev.yaml up -d
-   ```
-
-   It listens on `127.0.0.1:5433` (`QALIB_DEV_POSTGRES_PORT` to change it), so it doesn't clash with a local Postgres on 5432, and keeps its data in a named volume. Connect pgAdmin to `localhost:5433` as `postgres` with that password. The apps still run on your machine with `pnpm dev`; only their URLs change, e.g. `postgres://<user>:<password>@localhost:5433/qalib_dev`.
-
-   Either way, create these yourself (with pgAdmin or `psql`). The project has no script that creates them for development. (The Postgres image can also create one user and database on the first start of an empty volume, from `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`; that user is a superuser, so prefer creating a normal one.)
+4. **PostgreSQL 17.** Development runs natively: install PostgreSQL 17 on your machine (Docker is for distribution and deploy, see `docs/adr/0015-docker-for-distribution-and-deploy.md`). Create these yourself, with pgAdmin or `psql`. The project has no script that creates them for development.
    - **A development database**, e.g. `qalib_dev`. Its URL goes in `DATABASE_URL`.
    - **A test database**, e.g. `qalib_test`, used only by the tests. Its URL goes in `TEST_DATABASE_URL`. The tests create and drop their own schemas there, so never point it at a database whose data you need. Without it, `pnpm test` stops with an error.
    - **Users.** The simplest setup is one user that owns both databases. That user can do everything the app and the migrations need.
