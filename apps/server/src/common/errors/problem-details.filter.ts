@@ -5,12 +5,15 @@ import {
   HttpException,
   Logger,
 } from "@nestjs/common";
-import { ERROR_CODES, type ProblemDetails } from "@qalib/contracts";
+import {
+  ERROR_CODES,
+  type ProblemDetails,
+  REQUEST_ID_HEADER,
+} from "@qalib/contracts";
 import type { Request, Response } from "express";
 
 import { captureUnexpectedError } from "../observability/sentry.js";
 import { getRequestId } from "../request-context/request-context.js";
-import { REQUEST_ID_HEADER } from "../request-context/request-id.middleware.js";
 import { AppError, ValidationError } from "./app-error.js";
 import { INTERNAL_ERROR_DETAIL, statusInfo } from "./problem-details.js";
 
