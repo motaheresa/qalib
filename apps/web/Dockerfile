@@ -5,10 +5,10 @@
 # node:26.15.1-slim (Debian trixie, glibc), pinned by digest.
 FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 ENV TURBO_TELEMETRY_DISABLED=1 NEXT_TELEMETRY_DISABLED=1
-# pnpm, as in package.json's packageManager. Node 26 no longer bundles
-# corepack. pnpm's own install script links its binary for this platform; it
-# runs in the build stages only: the runtime image has no pnpm.
-RUN npm install --global pnpm@12.30.1
+# pnpm, as in package.json's packageManager (Node 26 no longer bundles
+# corepack). No install scripts: pnpm finds its platform binary itself when it
+# runs. Build stages only: the runtime image has no pnpm.
+RUN npm install --global --ignore-scripts pnpm@12.30.1
 
 # Only the web app and the workspace packages it uses, with a lockfile cut
 # down to their dependencies.
