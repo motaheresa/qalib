@@ -5,6 +5,9 @@
   "description": "Shared API contracts and types between the Qalib server and web app (work in progress).",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

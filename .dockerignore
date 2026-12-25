@@ -1,0 +1,18 @@
+# The build context is the repo root (turbo prune needs the whole workspace).
+# Keep out what an image must never contain or doesn't need: installed
+# dependencies and build output (rebuilt inside), secrets, git, test output.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/coverage
+**/playwright-report
+**/test-results
+.git
+
+# Env files hold secrets: env comes only at runtime. The examples are safe.
+**/.env
+**/.env.*
+!**/.env.example

@@ -5,6 +5,10 @@
   "description": "Qalib API server (NestJS).",
   "license": "AGPL-3.0-only",
   "type": "module",
+  "files": [
+    "dist",
+    "migrations"
+  ],
   "scripts": {
     "dev": "pnpm run build && concurrently -n build,web,worker -c auto \"nest build --watch\" \"cross-env ROLE=web node --watch dist/main.js\" \"cross-env ROLE=worker node --watch dist/main.js\"",
     "dev:web": "pnpm run build && concurrently -n build,web -c auto \"nest build --watch\" \"cross-env ROLE=web node --watch dist/main.js\"",
