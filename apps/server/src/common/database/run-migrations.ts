@@ -80,8 +80,8 @@ export async function runMigrations(
  * Runs the migrations, or logs the failure and exits with code 1: one Pino
  * line at level fatal, with the error as `err` and context "Migrations", like
  * every other log line (instead of Node's plain-text stack trace). The
- * connection URL and its password are censored from the error. Used at server
- * startup and by `pnpm db:migrate`.
+ * connection URL and its password are censored from the error. Used by
+ * `pnpm db:migrate` (src/migrate.ts).
  */
 export async function runMigrationsOrExit(
   options: RunMigrationsOptions,
@@ -99,15 +99,16 @@ export const UNLOGGABLE_MIGRATION_ERROR =
   "Database migrations failed, and the error could not be logged without secrets";
 
 /**
- * Writes the fatal line for a failed migration. Never throws: it runs inside
- * a catch right before exit, so a failure here would bring back the
- * plain-text crash. If censoring the error fails, a generic error is logged
- * instead (no URL, no password).
+ * Writes the fatal line for a failed migration (or a failed check). Never
+ * throws: it runs inside a catch right before exit, so a failure here would
+ * bring back the plain-text crash. If censoring the error fails, a generic
+ * error is logged instead (no URL, no password).
  */
 export function logMigrationFailure(
   logger: Logger,
   error: unknown,
   databaseUrl: string,
+  message = "Database migrations failed",
 ): void {
   let err: Error;
   try {
@@ -116,7 +117,7 @@ export function logMigrationFailure(
     err = new Error(UNLOGGABLE_MIGRATION_ERROR);
   }
   try {
-    logger.fatal({ context: "Migrations", err }, "Database migrations failed");
+    logger.fatal({ context: "Migrations", err }, message);
   } catch {
     // Nothing safe is left to try; the caller still exits with code 1.
   }

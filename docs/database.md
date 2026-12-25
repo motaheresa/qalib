@@ -13,16 +13,15 @@ The server runs one process per role, from the same build:
 
 ## Connection settings
 
-| Variable                                  | Default  | Meaning                                                                  |
-| ----------------------------------------- | -------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL`                            | required | `postgres://user:password@host:5432/dbname`, used by the app.            |
-| `DATABASE_POOL_MAX`                       | `5`      | Maximum connections in this process's pool.                              |
-| `DATABASE_ACQUIRE_TIMEOUT_MS`             | `5000`   | How long a query waits for a free (or new) connection before failing.    |
-| `DATABASE_IDLE_TIMEOUT_MS`                | `30000`  | An idle connection is closed after this long.                            |
-| `DATABASE_STATEMENT_TIMEOUT_MS`           | `15000`  | Postgres cancels any statement that runs longer (`statement_timeout`).   |
-| `DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS` | `30000`  | Postgres ends a session left idle inside an open transaction.            |
-| `MIGRATIONS_DATABASE_URL`                 | optional | A user allowed to change the schema, used only for migrations.           |
-| `RUN_MIGRATIONS`                          | `true`   | Apply pending migrations at startup. Set `false` to run them separately. |
+| Variable                                  | Default  | Meaning                                                                |
+| ----------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL`                            | required | `postgres://user:password@host:5432/dbname`, used by the app.          |
+| `DATABASE_POOL_MAX`                       | `5`      | Maximum connections in this process's pool.                            |
+| `DATABASE_ACQUIRE_TIMEOUT_MS`             | `5000`   | How long a query waits for a free (or new) connection before failing.  |
+| `DATABASE_IDLE_TIMEOUT_MS`                | `30000`  | An idle connection is closed after this long.                          |
+| `DATABASE_STATEMENT_TIMEOUT_MS`           | `15000`  | Postgres cancels any statement that runs longer (`statement_timeout`). |
+| `DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS` | `30000`  | Postgres ends a session left idle inside an open transaction.          |
+| `MIGRATIONS_DATABASE_URL`                 | optional | A user allowed to change the schema, read only by `db:migrate`.        |
 
 ### How many connections you need
 
@@ -47,12 +46,26 @@ SSL comes from `sslmode` in the URL; there is no separate setting. The Node.js P
 
 ## Migrations
 
-Migrations live in `apps/server/migrations` and are applied by the server's own runner:
+Migrations live in `apps/server/migrations`. Applying them is **always a separate step**, in development, self-hosting and deploys alike. The server never applies them:
 
-- **At startup** when `RUN_MIGRATIONS=true` (the default, simplest for self-hosting). Web and worker can start together: the runner takes a Postgres advisory lock, so one waits for the other and then finds nothing left to do.
-- **Separately** with `pnpm --filter @qalib/server db:migrate` (after a build), e.g. as a release step. Then set `RUN_MIGRATIONS=false` on the processes.
+```sh
+pnpm --filter @qalib/server db:migrate     # from the repo, after a build
+node dist/migrate.js                       # from apps/server in a build
+docker compose run --rm server node dist/migrate.js   # self-hosting with Docker
+```
+
+- **At startup, both roles check** that the database has every migration in the build. If any is pending, the process logs one fatal line that names the command above and exits with code 1. It also exits if it can't check (database unreachable, no permission). It never runs against a schema it doesn't know.
+- **Order on an upgrade:** stop or keep the old version running, run the migrations, then start the new version. Write breaking changes as expand/contract (AGENTS.md), so the old version keeps working on the migrated schema until it's replaced.
+- Two runners at the same time are safe: the runner takes a Postgres advisory lock, so one waits for the other and then finds nothing left to do.
 
 Migrations use `MIGRATIONS_DATABASE_URL` when it is set, otherwise `DATABASE_URL`. The runner keeps its applied migrations in the `drizzle` schema (`drizzle.__drizzle_migrations`), so that user needs the right to create a schema in the database.
+
+The startup check connects with `DATABASE_URL` and only reads `drizzle.__drizzle_migrations`. With a single user that owns the database, nothing more is needed. With a separate DML user for the app, grant it read access once, as the DDL user, after the first migration:
+
+```sql
+GRANT USAGE ON SCHEMA drizzle TO <dml-user>;
+GRANT SELECT ON drizzle.__drizzle_migrations TO <dml-user>;
+```
 
 ## Health checks
 
