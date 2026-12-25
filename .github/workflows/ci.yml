@@ -148,12 +148,65 @@ jobs:
             apps/web/test-results/
           retention-days: 7
 
+  # The self-hosting compose, built from source and started as a self-hoster
+  # would. Nothing is pushed anywhere (publishing images is a separate task).
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write a throwaway .env
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
+            echo "QALIB_DB_PASSWORD=$(openssl rand -hex 32)"
+          } > .env
+      - name: Build both images
+        run: docker compose build
+      - name: Start Postgres
+        run: docker compose up -d --wait postgres
+      - name: The server refuses to start before the migrations
+        run: |
+          set +e
+          output=$(docker compose run --rm --no-deps server 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          test "$status" -ne 0
+          echo "$output" | grep -q "pending migration"
+      - name: Apply the migrations
+        run: docker compose run --rm server node dist/migrate.js
+      - name: Start everything and wait for the healthchecks
+        run: docker compose up -d --wait
+      - name: Check the running stack
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health/ready)" = 200
+          curl -sf http://127.0.0.1:3001/en/status | grep -q 'data-state="ready"'
+          for service in server worker web; do
+            uid=$(docker compose exec -T "$service" id -u)
+            echo "$service runs as uid $uid"
+            test "$uid" != 0
+          done
+          # Production dependencies only.
+          docker compose exec -T server test ! -e node_modules/vitest
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs
+      - name: Remove the stack
+        if: always()
+        run: docker compose down --volumes
+
   # The only required check in the ruleset. It passes only if every job it
   # needs succeeded. "if: always()" makes it run even when a needed job failed
   # or was skipped: a skipped required check would count as passing.
   ci:
     # Add every new job here, or the gate won't wait for it.
-    needs: [quality, test, build, e2e]
+    needs: [quality, test, build, e2e, docker]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

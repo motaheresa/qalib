@@ -1,0 +1,104 @@
+# Self-hosting Qalib with Docker Compose. Full guide: docs/self-hosting.md.
+#   cp .env.example .env              # then fill it in
+#   docker compose build
+#   docker compose up -d --wait postgres
+#   docker compose run --rm server node dist/migrate.js
+#   docker compose up -d --wait
+# Put your own reverse proxy in front: /api -> server, everything else -> web.
+name: qalib
+
+x-server: &server
+  image: qalib-server:local
+  # DATABASE_URL uses the app's role, created on first start by
+  # initdb/01-app-role.sh.
+  environment: &server-env
+    DATABASE_URL: postgres://${QALIB_DB_USER:-qalib}:${QALIB_DB_PASSWORD:?Set QALIB_DB_PASSWORD in .env (see .env.example)}@postgres:5432/${QALIB_DB_NAME:-qalib}
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+  # Docker's default is 10 s, the same as the server's own shutdown timeout:
+  # give the server time to finish and log before Docker kills it.
+  stop_grace_period: 15s
+
+services:
+  postgres:
+    # postgres:17.12, pinned by digest (the same image as CI).
+    image: postgres:17.12@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    environment:
+      # The superuser: only for initdb and administration, never the app.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+      QALIB_DB_USER: ${QALIB_DB_USER:-qalib}
+      QALIB_DB_PASSWORD: ${QALIB_DB_PASSWORD:?Set QALIB_DB_PASSWORD in .env (see .env.example)}
+      QALIB_DB_NAME: ${QALIB_DB_NAME:-qalib}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    # Not published: only the containers reach it.
+    healthcheck:
+      # Over TCP: while the image initialises a new volume, its temporary
+      # server listens on the socket only, so this isn't "ready" too early.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # The API: the server's web role.
+  server:
+    <<: *server
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    environment:
+      <<: *server-env
+      ROLE: web
+    ports:
+      # Localhost only: Docker's published ports bypass host firewalls such
+      # as UFW. The reverse proxy on the host reaches it here.
+      - "127.0.0.1:${QALIB_SERVER_PORT:-3000}:3000"
+    healthcheck:
+      # Liveness, not /api/health/ready: a short database outage must not
+      # restart a healthy server.
+      test:
+        ["CMD", "node", "healthcheck.mjs", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Background jobs: the same image, the worker role. No HTTP, so no
+  # healthcheck yet.
+  worker:
+    <<: *server
+    # Built by the server service above.
+    pull_policy: never
+    environment:
+      <<: *server-env
+      ROLE: worker
+    mem_limit: ${QALIB_WORKER_MEMORY:-1g}
+
+  web:
+    image: qalib-web:local
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      # Server components reach the API directly on the compose network.
+      API_INTERNAL_URL: http://server:3000
+    ports:
+      - "127.0.0.1:${QALIB_WEB_PORT:-3001}:3001"
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.mjs", "http://127.0.0.1:3001/en"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    stop_grace_period: 15s
+
+volumes:
+  pgdata:

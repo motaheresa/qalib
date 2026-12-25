@@ -34,7 +34,6 @@ export default defineConfig({
       env: {
         ROLE: "web",
         PORT: String(API_PORT),
-        RUN_MIGRATIONS: "false",
       },
       reuseExistingServer: !CI,
       timeout: 60_000,

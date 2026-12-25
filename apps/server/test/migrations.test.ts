@@ -4,6 +4,11 @@ import pg from "pg";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  checkMigrationsOrExit,
+  countPendingMigrations,
+  MIGRATE_COMMAND_HINT,
+} from "../src/common/database/check-migrations.js";
+import {
   logMigrationFailure,
   MIGRATIONS_APPLICATION_NAME,
   runMigrations,
@@ -208,4 +213,134 @@ describe("logMigrationFailure", () => {
     expect(logs.text()).not.toContain("s3cr3t-pw");
     expect(logs.text()).not.toContain("db.internal");
   });
+});
+
+describe("pending-migrations check at startup", () => {
+  beforeEach(dropTestSchemas);
+  afterAll(dropTestSchemas);
+
+  function check(url: string, logs: MemoryLogs): Promise<void> {
+    return checkMigrationsOrExit({
+      databaseUrl: url,
+      migrationsFolder,
+      migrationsSchema,
+      logger: createLogger({ pretty: false, destination: logs }),
+    });
+  }
+
+  /** Runs the check with process.exit mocked; returns the exit code, if any. */
+  async function checkExitCode(
+    url: string,
+    logs: MemoryLogs,
+  ): Promise<number | undefined> {
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+      throw new Error("process.exit called");
+    });
+    try {
+      await check(url, logs);
+      return undefined;
+    } catch (error: unknown) {
+      if (
+        !(error instanceof Error) ||
+        error.message !== "process.exit called"
+      ) {
+        throw error;
+      }
+      return exit.mock.calls[0]?.[0] as number | undefined;
+    } finally {
+      exit.mockRestore();
+    }
+  }
+
+  it("refuses to start on a database that was never migrated: one fatal line with the command", async () => {
+    const logs = new MemoryLogs();
+    expect(await checkExitCode(databaseUrl, logs)).toBe(1);
+
+    const lines = logs.lines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      level: 60, // fatal
+      context: "Migrations",
+      pending: 1,
+    });
+    expect(lines[0]?.msg).toContain("1 pending migration.");
+    expect(lines[0]?.msg).toContain(MIGRATE_COMMAND_HINT);
+  });
+
+  it("starts once the migrations are applied", async () => {
+    await run();
+    const logs = new MemoryLogs();
+    expect(await checkExitCode(databaseUrl, logs)).toBeUndefined();
+    expect(logs.lines()).toMatchObject([
+      {
+        level: 30,
+        context: "Migrations",
+        msg: "Database migrations are up to date",
+      },
+    ]);
+  });
+
+  it("refuses when the code has a newer migration than the database", async () => {
+    await run();
+    // As if the last applied migration were older than the one in the folder.
+    await query(
+      `UPDATE ${migrationsSchema}.__drizzle_migrations SET created_at = created_at - 1`,
+    );
+    expect(
+      await countPendingMigrations({
+        databaseUrl,
+        migrationsFolder,
+        migrationsSchema,
+      }),
+    ).toBe(1);
+    expect(await checkExitCode(databaseUrl, new MemoryLogs())).toBe(1);
+  });
+
+  it("counts every migration as pending when the schema exists but the table doesn't", async () => {
+    await query(`CREATE SCHEMA ${migrationsSchema}`);
+    expect(
+      await countPendingMigrations({
+        databaseUrl,
+        migrationsFolder,
+        migrationsSchema,
+      }),
+    ).toBe(1);
+  });
+
+  it("never writes to the database", async () => {
+    await check(databaseUrl, new MemoryLogs()).catch(() => undefined);
+    const [schema] = await query<{ name: string | null }>(
+      `SELECT to_regnamespace('${migrationsSchema}')::text AS name`,
+    );
+    expect(schema?.name).toBeNull();
+  });
+
+  it.each([
+    ["an unreachable database", UNREACHABLE_DATABASE_URL, /ECONNREFUSED/],
+    [
+      "a wrong password",
+      withWrongPassword(databaseUrl),
+      /password authentication failed/,
+    ],
+  ])(
+    "with %s: one fatal line, no secrets, exit 1",
+    async (_label, url, cause) => {
+      const logs = new MemoryLogs();
+      expect(await checkExitCode(url, logs)).toBe(1);
+
+      const lines = logs.lines();
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatchObject({
+        level: 60,
+        context: "Migrations",
+        msg: "Could not check the database for pending migrations",
+      });
+      expect((lines[0]?.err as { message?: string }).message).toMatch(cause);
+      const text = logs.text();
+      expect(text).not.toContain(url);
+      const password = new URL(url).password;
+      expect(text).not.toContain(password);
+      expect(text).not.toContain(decodeURIComponent(password));
+    },
+  );
 });
