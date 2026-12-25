@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import createNextIntlPlugin from "next-intl/plugin";
+import { readPackageVersion } from "@qalib/observability/telemetry";
 
 import { envSchema } from "./src/shared/config/env-schema";
 
@@ -19,6 +20,13 @@ export default function nextConfig(phase: string): NextConfig {
     output: "standalone",
     outputFileTracingRoot: REPO_ROOT,
     turbopack: { root: REPO_ROOT },
+    // Inlined at build time for the server and the browser: telemetry's
+    // service.version and Sentry's release.
+    env: {
+      QALIB_WEB_VERSION: readPackageVersion(
+        new URL("./package.json", import.meta.url),
+      ),
+    },
   };
 
   // Browser code calls /api on the same domain. In production nginx sends it
