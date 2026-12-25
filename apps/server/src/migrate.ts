@@ -5,10 +5,7 @@
 import { z } from "zod";
 
 import { runMigrationsOrExit } from "./common/database/run-migrations.js";
-import {
-  createLogger,
-  isPrettyLogging,
-} from "./common/logging/pino-options.js";
+import { createLogger, isPrettyLogging } from "@qalib/observability/logger";
 import { configSchema, postgresUrl } from "./config/config.schema.js";
 import { loadConfigOrExit } from "./config/load-config.js";
 import { loadEnvFileIfExists } from "./config/load-env-file.js";

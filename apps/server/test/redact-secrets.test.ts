@@ -1,7 +1,7 @@
 import { stdSerializers } from "pino";
 import { describe, expect, it } from "vitest";
 
-import { createLogger } from "../src/common/logging/pino-options.js";
+import { createLogger } from "@qalib/observability/logger";
 import {
   connectionUrlSecrets,
   withoutSecrets,

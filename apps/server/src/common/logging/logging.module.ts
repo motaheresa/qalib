@@ -7,7 +7,7 @@ import type { Options } from "pino-http";
 
 import type { AppConfig } from "../../config/config.schema.js";
 import { getRequestId } from "../request-context/request-context.js";
-import { buildPinoOptions, isPrettyLogging } from "./pino-options.js";
+import { buildPinoOptions, isPrettyLogging } from "@qalib/observability/logger";
 
 export interface LoggingOptions {
   /** Where log lines go. Only tests set it, to read the lines back. */

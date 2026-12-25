@@ -209,48 +209,18 @@ importers:
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
-      '@opentelemetry/context-async-hooks':
-        specifier: 3.2.0
-        version: 3.2.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/core':
-        specifier: 3.2.0
-        version: 3.2.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/exporter-metrics-otlp-proto':
-        specifier: 0.303.0
-        version: 0.303.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/exporter-trace-otlp-proto':
-        specifier: 0.303.0
-        version: 0.303.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/instrumentation':
-        specifier: 0.303.0
-        version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
       '@opentelemetry/instrumentation-express':
         specifier: 0.75.0
         version: 0.75.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
-      '@opentelemetry/instrumentation-http':
-        specifier: 0.303.0
-        version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
       '@opentelemetry/instrumentation-nestjs-core':
         specifier: 0.74.0
         version: 0.74.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
-      '@opentelemetry/instrumentation-pino':
-        specifier: 0.73.0
-        version: 0.73.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
-      '@opentelemetry/resources':
-        specifier: 3.2.0
-        version: 3.2.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/sdk-metrics':
-        specifier: 3.2.0
-        version: 3.2.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/sdk-trace':
-        specifier: 3.2.0
-        version: 3.2.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/semantic-conventions':
-        specifier: 1.45.0
-        version: 1.45.0
       '@qalib/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@qalib/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
       '@sentry/node':
         specifier: 11.29.0
         version: 11.29.0
@@ -285,6 +255,12 @@ importers:
       '@nestjs/testing':
         specifier: 12.7.6
         version: 12.7.6(@nestjs/common@12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0))(@nestjs/core@12.7.6)(@nestjs/platform-express@12.7.6)
+      '@opentelemetry/sdk-metrics':
+        specifier: 3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace':
+        specifier: 3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
       '@qalib/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -461,6 +437,64 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+
+  packages/observability:
+    dependencies:
+      '@opentelemetry/api':
+        specifier: 1.10.0
+        version: 1.10.0
+      '@opentelemetry/context-async-hooks':
+        specifier: 3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core':
+        specifier: 3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-metrics-otlp-proto':
+        specifier: 0.303.0
+        version: 0.303.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/exporter-trace-otlp-proto':
+        specifier: 0.303.0
+        version: 0.303.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/instrumentation':
+        specifier: 0.303.0
+        version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
+      '@opentelemetry/instrumentation-http':
+        specifier: 0.303.0
+        version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
+      '@opentelemetry/instrumentation-pino':
+        specifier: 0.73.0
+        version: 0.73.0(@opentelemetry/api@1.10.0)(supports-color@11.0.0)
+      '@opentelemetry/resources':
+        specifier: 3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-metrics':
+        specifier: 3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/sdk-trace':
+        specifier: 3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions':
+        specifier: 1.45.0
+        version: 1.45.0
+      pino:
+        specifier: 10.4.0
+        version: 10.4.0
+    devDependencies:
+      '@qalib/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
   packages/template:
     devDependencies:

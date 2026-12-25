@@ -2,10 +2,7 @@ import "reflect-metadata";
 
 import { bootstrap, registerShutdownHandlers } from "./bootstrap.js";
 import { checkMigrationsOrExit } from "./common/database/check-migrations.js";
-import {
-  createLogger,
-  isPrettyLogging,
-} from "./common/logging/pino-options.js";
+import { createLogger, isPrettyLogging } from "@qalib/observability/logger";
 import { initSentry } from "./common/observability/sentry.js";
 import { loadConfigOrExit } from "./config/load-config.js";
 
