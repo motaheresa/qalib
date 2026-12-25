@@ -18,6 +18,10 @@ export const envSchema = z.object({
   API_INTERNAL_URL: z
     .url({ protocol: /^https?$/ })
     .default("http://127.0.0.1:3000"),
+  // Error monitoring for the Next server (Sentry, self-hosted Sentry or
+  // GlitchTip). Off when unset. The browser's DSN is NEXT_PUBLIC_SENTRY_DSN,
+  // read at build time.
+  SENTRY_DSN: z.url().optional(),
 });
 
 export type WebEnv = z.infer<typeof envSchema>;

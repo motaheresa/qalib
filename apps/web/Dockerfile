@@ -25,6 +25,10 @@ WORKDIR /repo
 COPY --from=prune /repo/out/json/ ./
 RUN pnpm install --frozen-lockfile
 COPY --from=prune /repo/out/full/ ./
+# Browser error monitoring: the DSN is inlined into the browser code at build
+# time, so it's a build argument. Empty by default: the images we publish are
+# built without it, and Sentry stays off in the browser.
+ARG NEXT_PUBLIC_SENTRY_DSN=""
 # Fonts (next/font/google) are downloaded here, at build time, and served
 # from the app afterwards.
 RUN pnpm turbo run build --filter=@qalib/web
