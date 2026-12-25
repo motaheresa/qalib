@@ -12,7 +12,7 @@ Rules for anyone (human or coding agent) working on this repo.
 ## Stack
 
 - pnpm workspaces + Turborepo.
-- TypeScript strict, ESM everywhere (NodeNext).
+- TypeScript strict, ESM everywhere: NodeNext for the server and the packages, Bundler resolution in the web app (Next requires it).
 - Zod.
 - `apps/server`: NestJS modular monolith, started by `ROLE=web|worker` (one process per role).
 - `apps/web`: Next.js App Router, Tailwind + shadcn/ui.
@@ -84,12 +84,19 @@ Checked by dependency-cruiser in `pnpm lint` (rules in `packages/config/dependen
 
 ## Conventions
 
-- Exact dependency versions.
+- Exact dependency versions. Dependency upgrades go in their own PR.
 - Branch: `QAL-<n>-short-name`.
 - Commits start with `QAL-<n>:`.
 - Squash merge.
 - Every feature comes with tests.
 - Fill in the PR template.
+
+## Architecture decisions
+
+Architecture decisions are recorded as ADRs in `docs/adr/` (rules and index: `docs/adr/README.md`). Read the ones that cover what you change.
+
+- A task that makes an architectural decision adds its ADR in the same PR, from `docs/adr/template.md`.
+- A merged ADR is never edited, except to mark it `Superseded by NNNN`. A changed decision gets a new ADR that supersedes the old one.
 
 ## Commands
 

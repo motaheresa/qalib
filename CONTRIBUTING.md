@@ -32,6 +32,15 @@ The Jira key in the branch name, the commits and the PR title links the work to 
 - No direct pushes. Every change goes through a pull request.
 - No force pushes, and the branch can't be deleted.
 
+## Architecture decisions
+
+Decisions about how Qalib is built (the stack, the process model, boundaries, how errors or migrations work, …) are recorded as ADRs in [`docs/adr/`](docs/adr/README.md), which explains the rules and lists them all.
+
+- **When**: your change makes such a decision, or changes one. Most changes don't: a feature that follows the existing decisions needs no ADR.
+- **How**: copy [`docs/adr/template.md`](docs/adr/template.md) to the next number (`docs/adr/NNNN-kebab-title.md`), fill it in, and add its row to the index in `docs/adr/README.md`. A test checks that the index matches the files.
+- **Changing a decision**: write a new ADR, and set the old one's status to `Superseded by NNNN`. A merged ADR is otherwise never edited.
+- The ADR goes in the same PR as the change, and the PR template has a checkbox for it.
+
 ## Local setup
 
 1. **Node.** Use the version in [`.nvmrc`](.nvmrc):
