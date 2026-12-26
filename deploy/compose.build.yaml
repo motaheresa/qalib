@@ -1,0 +1,26 @@
+# Builds the images from source instead of pulling the published ones. Add it
+# after compose.yaml, in every command (or set
+# COMPOSE_FILE=compose.yaml:compose.build.yaml in .env):
+#   docker compose -f compose.yaml -f compose.build.yaml build
+#   docker compose -f compose.yaml -f compose.build.yaml up -d --wait
+# CI's docker job runs with it, so every PR tests the images it changes.
+services:
+  server:
+    image: qalib-server:local
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+
+  worker:
+    image: qalib-server:local
+    # Built by the server service above.
+    pull_policy: never
+
+  web:
+    image: qalib-web:local
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Browser error monitoring, built into the image. Empty: off.
+        NEXT_PUBLIC_SENTRY_DSN: ${QALIB_WEB_PUBLIC_SENTRY_DSN:-}
