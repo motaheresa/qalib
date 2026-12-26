@@ -148,14 +148,18 @@ jobs:
             apps/web/test-results/
           retention-days: 7
 
-  # The self-hosting compose, built from source and started as a self-hoster
-  # would. Nothing is pushed anywhere (publishing images is a separate task).
+  # The self-hosting compose, started as a self-hoster would, but with the
+  # images built from this PR's source (compose.build.yaml), not pulled.
+  # Nothing is pushed anywhere: the release workflow publishes the images.
   docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
         working-directory: deploy
+    env:
+      # Every "docker compose" command below uses both files.
+      COMPOSE_FILE: compose.yaml:compose.build.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -166,6 +170,9 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
             echo "QALIB_DB_PASSWORD=$(openssl rand -hex 32)"
           } > .env
+      # The file self-hosters use (published images) must stay valid alone.
+      - name: Check the published-images compose file
+        run: docker compose -f compose.yaml config --quiet
       - name: Build both images
         run: docker compose build
       - name: Start Postgres

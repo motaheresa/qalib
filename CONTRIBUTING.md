@@ -197,18 +197,22 @@ The server needs `DATABASE_URL` in `apps/server/.env` with migrations applied (`
 
 Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It has these jobs:
 
-| Job       | What it checks                                                                                                                                                                                                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quality` | `pnpm format:check`, `pnpm lint` (ESLint and the [module boundaries](#module-boundaries)), `pnpm typecheck`                                                                                                                                                                         |
-| `test`    | `pnpm test` against a Postgres 17 container. The superuser only creates a normal role (not a superuser, no `CREATEDB` or `CREATEROLE`) and a test database it owns. The tests run as that role.                                                                                     |
-| `build`   | `pnpm build` for every package and app                                                                                                                                                                                                                                              |
-| `e2e`     | Builds everything, runs migrations, then Playwright against the server and the web app, with the same Postgres setup as `test`. The report and traces are uploaded only when it fails.                                                                                              |
-| `docker`  | Builds both images and starts the self-hosting compose with throwaway passwords. Checks that the server refuses to start before the migrations, then runs them, waits for the healthchecks, and checks the stack (readiness, the status page, non-root users, no dev dependencies). |
-| `ci`      | The gate: passes only if every job above succeeded                                                                                                                                                                                                                                  |
+| Job       | What it checks                                                                                                                                                                                                                                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quality` | `pnpm format:check`, `pnpm lint` (ESLint and the [module boundaries](#module-boundaries)), `pnpm typecheck`                                                                                                                                                                                                                   |
+| `test`    | `pnpm test` against a Postgres 17 container. The superuser only creates a normal role (not a superuser, no `CREATEDB` or `CREATEROLE`) and a test database it owns. The tests run as that role.                                                                                                                               |
+| `build`   | `pnpm build` for every package and app                                                                                                                                                                                                                                                                                        |
+| `e2e`     | Builds everything, runs migrations, then Playwright against the server and the web app, with the same Postgres setup as `test`. The report and traces are uploaded only when it fails.                                                                                                                                        |
+| `docker`  | Builds both images from source (`deploy/compose.build.yaml`) and starts the self-hosting compose with throwaway passwords. Checks that the server refuses to start before the migrations, then runs them, waits for the healthchecks, and checks the stack (readiness, the status page, non-root users, no dev dependencies). |
+| `ci`      | The gate: passes only if every job above succeeded                                                                                                                                                                                                                                                                            |
 
 `ci` is the only required check on `main`. When you add a job to the workflow, add it to the `needs` list of `ci` too, or the gate won't wait for it.
 
 To run the same checks locally, run the commands in [Install and check](#local-setup) from the repo root. `pnpm test` needs `TEST_DATABASE_URL` pointing at a test database owned by a normal user, as described in the PostgreSQL step above.
+
+## Releases
+
+A release is a version bump PR, then a tag `vX.Y.Z` on `main` that publishes the images and the GitHub Release. Only maintainers push tags. See [docs/releases.md](docs/releases.md).
 
 ## Outside contributors
 

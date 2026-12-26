@@ -1,14 +1,19 @@
-# Self-hosting Qalib with Docker Compose. Full guide: docs/self-hosting.md.
+# Self-hosting Qalib with Docker Compose, from the published images. Full
+# guide: docs/self-hosting.md.
 #   cp .env.example .env              # then fill it in
-#   docker compose build
+#   docker compose pull
 #   docker compose up -d --wait postgres
 #   docker compose run --rm server node dist/migrate.js
 #   docker compose up -d --wait
 # Put your own reverse proxy in front: /api -> server, everything else -> web.
+# To build the images from source instead, add compose.build.yaml:
+#   docker compose -f compose.yaml -f compose.build.yaml build
 name: qalib
 
+# The server and the worker share this image. QALIB_VERSION pins a release
+# (e.g. 0.1.0); unset, it is latest.
 x-server: &server
-  image: qalib-server:local
+  image: ghcr.io/motaheresa/qalib-server:${QALIB_VERSION:-latest}
   # DATABASE_URL uses the app's role, created on first start by
   # initdb/01-app-role.sh.
   environment: &server-env
@@ -47,9 +52,6 @@ services:
   # The API: the server's web role.
   server:
     <<: *server
-    build:
-      context: ..
-      dockerfile: apps/server/Dockerfile
     environment:
       <<: *server-env
       ROLE: web
@@ -71,21 +73,13 @@ services:
   # healthcheck yet.
   worker:
     <<: *server
-    # Built by the server service above.
-    pull_policy: never
     environment:
       <<: *server-env
       ROLE: worker
     mem_limit: ${QALIB_WORKER_MEMORY:-1g}
 
   web:
-    image: qalib-web:local
-    build:
-      context: ..
-      dockerfile: apps/web/Dockerfile
-      args:
-        # Browser error monitoring, built into the image. Empty: off.
-        NEXT_PUBLIC_SENTRY_DSN: ${QALIB_WEB_PUBLIC_SENTRY_DSN:-}
+    image: ghcr.io/motaheresa/qalib-web:${QALIB_VERSION:-latest}
     environment:
       # Server components reach the API directly on the compose network.
       API_INTERNAL_URL: http://server:3000

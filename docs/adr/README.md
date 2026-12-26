@@ -33,3 +33,4 @@ A test in `packages/config/test/adr.test.ts` checks the index below against the 
 | [0014](0014-i18n-and-rtl-from-day-one.md)               | i18n and RTL from day one                   | Accepted |
 | [0015](0015-docker-for-distribution-and-deploy.md)      | Docker for distribution and deploy          | Accepted |
 | [0016](0016-license-agpl-3-0-only.md)                   | License: AGPL-3.0-only                      | Accepted |
+| [0017](0017-releases.md)                                | Releases                                    | Accepted |
