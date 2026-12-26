@@ -1,6 +1,6 @@
 {
   "name": "@qalib/server",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Qalib API server (NestJS).",
   "license": "AGPL-3.0-only",
